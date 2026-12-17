@@ -1,0 +1,12 @@
+{
+  "temperature": 25.75,
+  "process_temperature": 35.95,
+  "rotational_speed": 2861,
+  "torque": 4.6,
+  "tool_wear": 143,
+  "type": "M",
+  "vibration": 1.8,
+  "current": 8.2,
+  "humidity": 48.0,
+  "source": "sample_payload"
+}

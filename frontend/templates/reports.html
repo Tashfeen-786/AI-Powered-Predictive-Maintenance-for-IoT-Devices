@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block pagetitle %}Reports{% endblock %}
+{% block content %}
+<div class="sim-banner"><span>📄</span><div>Report figures and statistics are generated from
+  genuine project data (real test results + recorded application activity).</div></div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat info"><div class="label">Equipment</div><div class="value">{{ equipment|length }}</div>
+    <div class="hint">units monitored</div></div>
+  <div class="stat"><div class="label">Predictions</div><div class="value">{{ pred_stats.total }}</div>
+    <div class="hint">{{ pred_stats.failure_predictions }} predicted failure</div></div>
+  <div class="stat warn"><div class="label">Alerts</div><div class="value">{{ alert_stats.new }}</div>
+    <div class="hint">active of {{ alert_stats.total }} total</div></div>
+  <div class="stat ok"><div class="label">Model</div><div class="value" style="font-size:17px;">{{ selected }}</div>
+    <div class="hint">ROC-AUC {{ metrics.get('models', {}).get(selected, {}).get('roc_auc', '—') }}</div></div>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <h3>📊 Risk landscape (equipment)</h3>
+    <div class="chart-box"><canvas id="reportRisk"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>⬇ Data exports</h3>
+    <div class="card-sub">download genuine recorded data as CSV</div>
+    <div class="btn-row">
+      <a class="btn" href="{{ url_for('api.export_csv', kind='predictions') }}">Predictions CSV</a>
+      <a class="btn" href="{{ url_for('api.export_csv', kind='alerts') }}">Alerts CSV</a>
+      <a class="btn" href="{{ url_for('api.export_csv', kind='readings') }}">Sensor readings CSV</a>
+    </div>
+    <div class="divider"></div>
+    <h3>📋 Summary</h3>
+    <dl class="kv small">
+      <dt>Normal equipment</dt><dd>{{ (equipment | selectattr('risk_level', 'equalto', 'Normal') | list | length) }}</dd>
+      <dt>Warning equipment</dt><dd>{{ (equipment | selectattr('risk_level', 'equalto', 'Warning') | list | length) }}</dd>
+      <dt>High-risk equipment</dt><dd>{{ (equipment | selectattr('risk_level', 'equalto', 'High risk') | list | length) }}</dd>
+      <dt>Active critical alerts</dt><dd>{{ alert_stats.get('new_critical', 0) }}</dd>
+      <dt>Acknowledged / resolved</dt><dd>{{ alert_stats.get('acknowledged', 0) }} / {{ alert_stats.get('resolved', 0) }}</dd>
+      <dt>Dataset</dt><dd>{{ dataset.name }} ({{ dataset.license }})</dd>
+    </dl>
+    <p class="tiny muted mt-1">All activity originates from the virtual simulator or user input —
+      no physical sensors are connected.</p>
+  </div>
+</div>
+
+{% if figures %}
+<div class="grid grid-2 mb-2">
+  {% for f in figures %}
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name=f) }}" alt="{{ f }}">
+    <figcaption>{{ f }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>📁 All generated analysis artifacts</h3>
+  <div class="pill-row">
+    {% for f in all_figures %}<span class="tech-chip">{{ f }}</span>{% endfor %}
+  </div>
+  <p class="tiny muted mt-1">Produced by <code>scripts/prepare_data.py</code>,
+     <code>python -m src.training.train</code> and the simulator.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const RD = {{ (risk_dist if risk_dist is defined else {}) | tojson }};
+</script>
+<script>
+  new Chart(document.getElementById('reportRisk'), {
+    type: 'doughnut',
+    data: { labels: ['Normal', 'Warning', 'High risk'],
+      datasets: [{ data: [RD['Normal'] || 0, RD['Warning'] || 0, RD['High risk'] || 0],
+        backgroundColor: ['#2dd4a7', '#ffb020', '#ff5c5c'], borderColor: '#121c30', borderWidth: 3 }] },
+    options: { plugins: { legend: { labels: { color: '#e6edf7' } } } }
+  });
+</script>
+{% endblock %}

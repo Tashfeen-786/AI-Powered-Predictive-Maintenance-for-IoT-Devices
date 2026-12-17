@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AI-Powered Predictive Maintenance{% endblock %} · PdM IoT</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234da3ff'/><path d='M28 62 L44 46 L56 56 L74 36' stroke='white' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  {% block head %}{% endblock %}
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 5-7 4 5"/></svg>
+      </div>
+      <div>
+        <div class="name">Predictive Maintenance</div>
+        <div class="sub">AI · IoT Platform</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <div class="nav-group">Overview</div>
+      <a href="{{ url_for('pages.dashboard') }}" class="{{ 'active' if page == 'dashboard' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        Dashboard</a>
+      <a href="{{ url_for('pages.index') }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+        Homepage</a>
+
+      <div class="nav-group">Monitoring</div>
+      <a href="{{ url_for('pages.equipment') }}" class="{{ 'active' if page == 'equipment' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></svg>
+        Equipment Monitoring</a>
+      <a href="{{ url_for('pages.sensors') }}" class="{{ 'active' if page == 'sensors' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        Sensor Readings</a>
+      <a href="{{ url_for('pages.simulation') }}" class="{{ 'active' if page == 'simulation' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        Live Simulation</a>
+      <a href="{{ url_for('pages.equipment_history') }}" class="{{ 'active' if page == 'equipment-history' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        Equipment History</a>
+
+      <div class="nav-group">Data &amp; AI</div>
+      <a href="{{ url_for('pages.dataset') }}" class="{{ 'active' if page == 'dataset' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>
+        Dataset Overview</a>
+      <a href="{{ url_for('pages.preprocessing') }}" class="{{ 'active' if page == 'preprocessing' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+        Data Preprocessing</a>
+      <a href="{{ url_for('pages.historical') }}" class="{{ 'active' if page == 'historical' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+        Historical Data</a>
+      <a href="{{ url_for('pages.model_info') }}" class="{{ 'active' if page == 'model' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9z"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>
+        Model Information</a>
+      <a href="{{ url_for('pages.evaluation') }}" class="{{ 'active' if page == 'evaluation' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Model Evaluation</a>
+
+      <div class="nav-group">Operations</div>
+      <a href="{{ url_for('pages.prediction') }}" class="{{ 'active' if page == 'prediction' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/><path d="M11 8v6M8 11h6"/></svg>
+        Failure Prediction</a>
+      <a href="{{ url_for('pages.results') }}" class="{{ 'active' if page == 'results' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5h11M9 12h11M9 19h11"/><path d="M3.5 5l1.3 1.3L7 4M3.5 12l1.3 1.3L7 11M3.5 19l1.3 1.3L7 18"/></svg>
+        Prediction Results</a>
+      <a href="{{ url_for('pages.alerts') }}" class="{{ 'active' if page == 'alerts' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+        Alert Management
+        {% if alert_stats and alert_stats.get('new') %}<span class="badge critical" style="margin-left:auto">{{ alert_stats['new'] }}</span>{% endif %}</a>
+      <a href="{{ url_for('pages.maintenance') }}" class="{{ 'active' if page == 'maintenance' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 005.4-5.4l-2.7 2.7-2.3-2.3z"/></svg>
+        Maintenance</a>
+      <a href="{{ url_for('pages.reports') }}" class="{{ 'active' if page == 'reports' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg>
+        Reports</a>
+
+      <div class="nav-group">Account</div>
+      <a href="{{ url_for('pages.profile') }}" class="{{ 'active' if page == 'profile' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        User Profile</a>
+      <a href="{{ url_for('pages.settings') }}" class="{{ 'active' if page == 'settings' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-1.8-.3 1.6 1.6 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.6 1.6 0 00-1-1.5 1.6 1.6 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.6 1.6 0 00.3-1.8 1.6 1.6 0 00-1.5-1H3a2 2 0 110-4h.1a1.6 1.6 0 001.5-1 1.6 1.6 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 001.8.3H9a1.6 1.6 0 001-1.5V3a2 2 0 114 0v.1a1.6 1.6 0 001 1.5 1.6 1.6 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8V9a1.6 1.6 0 001.5 1H21a2 2 0 110 4h-.1a1.6 1.6 0 00-1.5 1z"/></svg>
+        Account Settings</a>
+      <a href="{{ url_for('pages.help_page') }}" class="{{ 'active' if page == 'help' }}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 0c0 1.7-2.5 2-2.5 4"/><circle cx="12" cy="17.5" r="0.5" fill="currentColor"/></svg>
+        Help &amp; Docs</a>
+    </nav>
+    <div class="sidebar-footer">Developed by Mohammad Tashfeen</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="hamburger" id="hamburger" aria-label="Toggle navigation">☰</button>
+      <div class="page-title">{% block pagetitle %}Dashboard{% endblock %}</div>
+      <span class="badge neutral" id="sim-pill" title="Virtual simulation status">
+        <span class="dot"></span> SIM <span id="sim-state">idle</span>
+      </span>
+      <a href="{{ url_for('pages.alerts') }}" class="badge {{ 'critical' if alert_stats and alert_stats.get('new') else 'neutral' }}" title="Active alerts">
+        🚨 <span id="alert-count">{{ alert_stats['new'] if alert_stats else 0 }}</span> alerts
+      </a>
+      <div class="spacer"></div>
+      {% if user %}
+        <span class="badge {{ 'warning' if user.get('guest') else 'info' }}">
+          {{ 'GUEST' if user.get('guest') else 'ACCOUNT' }} · {{ user.get('display_name') }}
+        </span>
+        {% if not user.get('guest') and user.get('is_verified') == 0 %}
+          <span class="badge warning" title="Email not verified yet">unverified</span>
+        {% endif %}
+        <a class="btn btn-sm btn-ghost" href="{{ url_for('auth.logout') }}">Logout</a>
+      {% endif %}
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" id="flashes">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      <span>AI-Powered Predictive Maintenance System for IoT Devices · student demonstration</span>
+      <span>Developed by Mohammad Tashfeen</span>
+    </footer>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

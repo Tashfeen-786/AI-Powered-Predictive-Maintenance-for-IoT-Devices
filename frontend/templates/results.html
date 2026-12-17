@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Prediction Results{% endblock %}
+{% block pagetitle %}Prediction Results{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-2">
+  <div class="stat info"><div class="label">Total predictions</div><div class="value">{{ stats.total }}</div>
+    <div class="hint">recorded by this application</div></div>
+  <div class="stat bad"><div class="label">Failure predictions</div><div class="value">{{ stats.failure_predictions }}</div>
+    <div class="hint">{{ ((stats.failure_predictions / stats.total * 100) | round(1)) if stats.total else 0 }}% of all predictions</div></div>
+  <div class="stat warn"><div class="label">Warning-risk outputs</div><div class="value">{{ stats.by_risk.get('Warning', 0) }}</div>
+    <div class="hint">score band 0.35 – 0.752</div></div>
+  <div class="stat bad"><div class="label">High-risk outputs</div><div class="value">{{ stats.by_risk.get('High risk', 0) }}</div>
+    <div class="hint">score ≥ {{ risk_info.get('high_min', 0.752) }}</div></div>
+</div>
+
+<div class="card">
+  <div class="pill-row mb-1">
+    <h3 style="margin:0;">🗂 All prediction records</h3>
+    <div class="spacer" style="flex:1;"></div>
+    <a class="btn btn-sm" href="{{ url_for('api.export_csv', kind='predictions') }}">⬇ Export CSV</a>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('pages.prediction') }}">Run a new prediction →</a>
+  </div>
+  <div class="card-sub">Newest first · generated exclusively by the trained model</div>
+  {% if predictions %}
+  <div class="table-wrap" style="max-height:560px; overflow-y:auto;">
+    <table>
+      <thead><tr><th>Timestamp</th><th>Equipment</th><th>Prediction</th><th class="num">Score</th>
+        <th>Risk</th><th>Model</th><th>Source</th></tr></thead>
+      <tbody>
+      {% for p in predictions %}
+        <tr>
+          <td class="num tiny">{{ p.ts[:19].replace('T', ' ') }}</td>
+          <td>{{ p.equipment_id }}</td>
+          <td><span class="badge tiny {{ 'critical' if p.prediction_class == 1 else 'normal' }}">
+            {{ 'FAILURE PREDICTED' if p.prediction_class == 1 else 'no failure' }}</span></td>
+          <td class="num">{{ '%.4f' % p.score }}</td>
+          <td><span class="badge tiny {{ 'high' if p.risk_level == 'High risk' else ('warning' if p.risk_level == 'Warning' else 'normal') }}">{{ p.risk_level }}</span></td>
+          <td class="tiny muted">{{ p.model_name }}<br>v{{ p.model_version }}</td>
+          <td class="tiny muted">{{ p.source }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><div class="big">🎯</div>No predictions yet — use the
+    <a href="{{ url_for('pages.prediction') }}">Failure Prediction</a> page or start the simulation.</div>
+  {% endif %}
+</div>
+{% endblock %}

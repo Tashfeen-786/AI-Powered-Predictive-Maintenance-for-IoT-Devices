@@ -1,0 +1,26 @@
+{
+  "random_forest_gini": {
+    "air_temperature_k": 0.04394,
+    "process_temperature_k": 0.03315,
+    "process_air_delta_k": 0.09559,
+    "rotational_speed_rpm": 0.20638,
+    "torque_nm": 0.20574,
+    "tool_wear_min": 0.20391,
+    "mechanical_power_kw": 0.19681,
+    "type_H": 0.0025,
+    "type_L": 0.00739,
+    "type_M": 0.00458
+  },
+  "logistic_regression_abs_coeff": {
+    "air_temperature_k": 0.2429,
+    "process_temperature_k": 0.11355,
+    "process_air_delta_k": 0.65313,
+    "rotational_speed_rpm": 2.31221,
+    "torque_nm": 6.85572,
+    "tool_wear_min": 0.96395,
+    "mechanical_power_kw": 3.90773,
+    "type_H": 0.52876,
+    "type_L": 0.19805,
+    "type_M": 0.55028
+  }
+}

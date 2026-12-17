@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}User Profile{% endblock %}
+{% block pagetitle %}User Profile{% endblock %}
+{% block content %}
+<div class="grid grid-32">
+  <div class="card">
+    <h3>👤 Profile</h3>
+    <div class="card-sub">account information for this local demonstration application</div>
+    <dl class="kv">
+      <dt>Display name</dt><dd><strong>{{ account.display_name }}</strong></dd>
+      <dt>Account type</dt>
+      <dd>{% if account.get('guest') %}
+        <span class="badge warning">Guest session</span> — full access to core features;
+        account settings require a real account.
+      {% else %}
+        <span class="badge info">Registered account</span>
+      {% endif %}</dd>
+      <dt>Email</dt><dd>{{ account.email or '— (guest mode) —' }}</dd>
+      <dt>Verified</dt>
+      <dd>{% if account.get('guest') %}n/a{% elif account.get('is_verified') %}
+        <span class="badge normal">verified</span>
+      {% else %}<span class="badge warning">not verified</span>{% endif %}</dd>
+      <dt>Member since</dt>
+      <dd>{{ (account.created_at or '')[:19].replace('T', ' ') if account.created_at else 'this session' }}</dd>
+    </dl>
+    <div class="pill-row mt-2">
+      <a class="btn btn-sm" href="{{ url_for('pages.settings') }}">Account settings →</a>
+      {% if account.get('guest') %}
+        <a class="btn btn-sm btn-primary" href="{{ url_for('auth.signup') }}">Create an account</a>
+      {% endif %}
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('auth.logout') }}">Logout</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📈 Activity summary</h3>
+    <div class="card-sub">application-wide statistics (shared demonstration environment)</div>
+    <div class="grid grid-2">
+      <div class="stat info"><div class="label">Predictions recorded</div>
+        <div class="value">{{ pred_stats.total }}</div>
+        <div class="hint">{{ pred_stats.failure_predictions }} predicted failure</div></div>
+      <div class="stat warn"><div class="label">Active alerts</div>
+        <div class="value">{{ alert_stats.new }}</div>
+        <div class="hint">{{ alert_stats.total }} alerts total</div></div>
+    </div>
+    <div class="divider"></div>
+    <p class="small muted" style="margin:0;">Predictions and alerts are stored per application, not
+      per user, because this is a single-site student demonstration.</p>
+  </div>
+</div>
+{% endblock %}

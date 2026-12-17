@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Model Evaluation{% endblock %}
+{% block pagetitle %}Model Evaluation{% endblock %}
+{% block content %}
+{% set models = metrics.get('models', {}) %}
+{% set sel = metrics.get('selected', '') %}
+{% set sel_m = models.get(sel, {}) %}
+
+<div class="grid grid-4 mb-2">
+  <div class="stat info"><div class="label">Selected model</div><div class="value" style="font-size:19px;">{{ sel }}</div>
+    <div class="hint">by {{ (card.get('selection_rule') or '')[:44] }}…</div></div>
+  <div class="stat ok"><div class="label">Accuracy</div><div class="value">{{ sel_m.get('accuracy', '—') }}</div>
+    <div class="hint">on 2,000 held-out samples</div></div>
+  <div class="stat warn"><div class="label">Recall (failure)</div><div class="value">{{ sel_m.get('recall_failure', '—') }}</div>
+    <div class="hint">missed {{ sel_m.get('confusion_matrix', {}).get('fn', '—') }} of {{ sel_m.get('n_failures', '—') }} real failures</div></div>
+  <div class="stat info"><div class="label">ROC-AUC / PR-AUC</div>
+    <div class="value" style="font-size:20px;">{{ sel_m.get('roc_auc', '—') }} / {{ sel_m.get('pr_auc', '—') }}</div>
+    <div class="hint">inference {{ metrics.get('inference_ms', {}).get('mean_ms', '—') }} ms</div></div>
+</div>
+
+<div class="card mb-2">
+  <h3>🏁 Model comparison (both implemented models, held-out test set)</h3>
+  <div class="card-sub">Selected by CV ROC-AUC with failure-recall tie-break — never by accuracy alone</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Model</th><th class="num">Accuracy</th><th class="num">Precision(fail)</th>
+        <th class="num">Recall(fail)</th><th class="num">F1(fail)</th><th class="num">ROC-AUC</th>
+        <th class="num">PR-AUC</th><th class="num">FN</th><th class="num">FP</th><th>Status</th></tr></thead>
+      <tbody>
+      {% for name, m in models.items() %}
+        <tr>
+          <td><strong>{{ name }}</strong></td>
+          <td class="num">{{ m.accuracy }}</td>
+          <td class="num">{{ m.precision_failure }}</td>
+          <td class="num">{{ m.recall_failure }}</td>
+          <td class="num">{{ m.f1_failure }}</td>
+          <td class="num">{{ m.roc_auc }}</td>
+          <td class="num">{{ m.pr_auc }}</td>
+          <td class="num">{{ m.confusion_matrix.fn }}</td>
+          <td class="num">{{ m.confusion_matrix.fp }}</td>
+          <td>{% if name == sel %}<span class="badge info">selected</span>{% else %}<span class="badge neutral">baseline</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="tiny muted mt-1">FN = real failures the model missed (costliest error) ·
+    FP = false alarms (maintenance nuisance). Trade-off: Logistic Regression minimises missed
+    failures but generates ~68× more false alarms.</p>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name='04_confusion_matrix.png') }}" alt="Confusion matrix">
+    <figcaption>Confusion matrix — {{ sel }} on the test set (genuine result)</figcaption>
+  </figure>
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name='05_roc_pr_curves.png') }}" alt="ROC and PR curves">
+    <figcaption>ROC and Precision-Recall curves</figcaption>
+  </figure>
+</div>
+<div class="grid grid-2 mb-2">
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name='06_model_comparison.png') }}" alt="Model comparison chart">
+    <figcaption>Metric-by-metric comparison of the implemented models</figcaption>
+  </figure>
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name='08_score_distribution.png') }}" alt="Score distribution">
+    <figcaption>Failure-score distribution by actual class</figcaption>
+  </figure>
+</div>
+
+<div class="card">
+  <h3>📜 Model training output</h3>
+  <div class="card-sub">verbatim console log of <code>python -m src.training.train</code>
+    (outputs/training_log.txt)</div>
+  <pre class="codeblock">{{ training_log or 'Training log not found.' }}</pre>
+</div>
+{% endblock %}

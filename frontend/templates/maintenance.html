@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Maintenance Recommendations{% endblock %}
+{% block pagetitle %}Maintenance Recommendations{% endblock %}
+{% block content %}
+<div class="sim-banner"><span>💡</span><div><strong>Software-generated suggestions.</strong>
+  These are inspection/planning hints derived from sensor conditions and model output —
+  not guaranteed repair instructions. No machine is physically controlled by this application.</div></div>
+
+<div class="grid grid-23">
+  <div class="card">
+    <h3>🛠 Active recommendations</h3>
+    <div class="card-sub">derived from currently active (new) alerts</div>
+    {% if active %}
+      {% for a in active %}
+      <div style="border-left:3px solid {{ 'var(--danger)' if a.severity == 'critical' else 'var(--warning)' }};
+                  background:rgba(255,255,255,.03); border-radius:8px; padding:12px 14px; margin-bottom:10px;">
+        <div class="pill-row">
+          <strong>{{ a.equipment_id }}</strong>
+          <span class="badge {{ a.severity }}">{{ a.severity }}</span>
+          <span class="badge tiny neutral">{{ a.alert_type.replace('_', ' ') }}</span>
+          <span class="mono tiny muted">{{ a.alert_id }}</span>
+        </div>
+        <div class="small mt-1">{{ a.message }}</div>
+        <div class="small" style="color:#ffd585;">➜ {{ a.recommendation }}</div>
+        <div class="tiny muted mt-1">created {{ a.created_at[:19].replace('T', ' ') }}</div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty"><div class="big">👌</div>No active alerts — no inspection suggested right now.</div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card mb-2">
+      <h3>📋 Recommendation rules</h3>
+      <div class="card-sub">documented condition → action mapping (src/alerts/manager.py)</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Condition</th><th>Suggested action</th></tr></thead>
+          <tbody>
+          {% for cond, action in rules %}
+            <tr><td class="small">{{ cond }}</td><td class="small muted">{{ action }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>ℹ️ How suggestions are produced</h3>
+      <ol class="small muted" style="line-height:1.9; padding-left:18px; margin:0;">
+        <li>Threshold layer evaluates every reading against documented sensor limits.</li>
+        <li>Model layer raises an alert when the classifier predicts failure.</li>
+        <li>Each alert is mapped to one or more inspection actions by rule.</li>
+        <li>Suggestions appear here until the alert is acknowledged/resolved.</li>
+      </ol>
+      <div class="divider"></div>
+      <a class="btn btn-sm w-100" href="{{ url_for('pages.alerts') }}">Manage alerts →</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

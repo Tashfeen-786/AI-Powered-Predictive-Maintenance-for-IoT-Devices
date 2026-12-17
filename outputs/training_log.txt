@@ -1,0 +1,16 @@
+=== AI-Powered Predictive Maintenance - model training ===
+Time (UTC): 2026-12-16T20:57:30.941915+00:00
+Python 3.13.18 | scikit-learn 1.6.1
+Loaded 10000 rows | features: ['air_temperature_k', 'process_temperature_k', 'process_air_delta_k', 'rotational_speed_rpm', 'torque_nm', 'tool_wear_min', 'mechanical_power_kw', 'type']
+Class balance: 339 failures (3.39%)
+Stratified split: train=8000 test=2000 (failure rate train=3.39% test=3.40%)
+[CV 5-fold] Logistic Regression: ROC-AUC=0.9196±0.0121 F1=0.2744 Recall(failure)=0.8231
+[CV 5-fold] Random Forest: ROC-AUC=0.9797±0.0116 F1=0.8134 Recall(failure)=0.7162
+[TEST] Logistic Regression: accuracy=0.8585 recall(failure)=0.8676 f1(failure)=0.2943 roc_auc=0.9340 pr_auc=0.4659 CM={'tn': 1658, 'fp': 274, 'fn': 9, 'tp': 59}
+[TEST] Random Forest: accuracy=0.9905 recall(failure)=0.7794 f1(failure)=0.8480 roc_auc=0.9743 pr_auc=0.8613 CM={'tn': 1928, 'fp': 4, 'fn': 15, 'tp': 53}
+Selected model: Random Forest (rule: max CV ROC-AUC, tie-break max failure recall)
+Inference latency (Random Forest): mean=57.2558 ms p95=59.8612 ms (single row)
+Saved: failure_prediction_pipeline.joblib (5.466 MB), logistic_regression_baseline.joblib (0.004 MB)
+mkdir -p failed for path /home/user/.config/matplotlib: [Errno 20] Not a directory: '/home/user/.config/matplotlib'
+Matplotlib created a temporary cache directory at /tmp/matplotlib-87qux9yw because there was an issue with the default path (/home/user/.config/matplotlib); it is highly recommended to set the MPLCONFIGDIR environment variable to a writable directory, in particular to speed up the import of Matplotlib and to better support multiprocessing.
+Training complete. Artifacts written to models/ and outputs/.

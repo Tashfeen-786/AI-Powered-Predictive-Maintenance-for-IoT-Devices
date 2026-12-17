@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}Equipment History{% endblock %}
+{% block pagetitle %}Equipment History{% endblock %}
+{% block content %}
+<div class="card mb-2">
+  <div class="pill-row">
+    <label style="margin:0;">Equipment</label>
+    <select id="histSelect" style="width:auto; min-width:260px;">
+      {% for e in equipment %}<option value="{{ e.id }}" {{ 'selected' if e.id == selected_id }}>{{ e.id }} — {{ e.name }}</option>{% endfor %}
+    </select>
+    <span class="badge info">{{ readings|length }} readings</span>
+    <span class="badge neutral">{{ predictions|length }} predictions</span>
+    <span class="badge {{ 'warning' if equip_alerts else 'normal' }}">{{ equip_alerts|length }} alerts</span>
+  </div>
+</div>
+
+<div class="grid grid-3 mb-2">
+  <div class="card">
+    <h3>📡 Sensor timeline</h3>
+    <div class="card-sub">most recent readings for {{ selected_id }}</div>
+    {% if readings %}
+    <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>Time</th><th class="num">Temp</th><th class="num">Vib</th><th class="num">Curr</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for r in readings[:25] %}
+          <tr>
+            <td class="num tiny">{{ r.ts[11:19] }}</td>
+            <td class="num">{{ r.temperature_c if r.temperature_c is not none else '—' }}</td>
+            <td class="num">{{ r.vibration_mm_s if r.vibration_mm_s is not none else '—' }}</td>
+            <td class="num">{{ r.current_a if r.current_a is not none else '—' }}</td>
+            <td class="tiny muted">{{ r.source }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty">No readings for this unit.</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h3>🧠 Prediction timeline</h3>
+    <div class="card-sub">model verdicts for {{ selected_id }}</div>
+    {% if predictions %}
+    <div class="table-wrap" style="max-height:340px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>Time</th><th>Verdict</th><th class="num">Score</th><th>Risk</th></tr></thead>
+        <tbody>
+        {% for p in predictions[:25] %}
+          <tr>
+            <td class="num tiny">{{ p.ts[11:19] }}</td>
+            <td><span class="badge tiny {{ 'critical' if p.prediction_class == 1 else 'normal' }}">{{ 'FAIL' if p.prediction_class == 1 else 'OK' }}</span></td>
+            <td class="num">{{ '%.3f' % p.score }}</td>
+            <td class="tiny">{{ p.risk_level }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty">No predictions for this unit.</div>{% endif %}
+  </div>
+
+  <div class="card">
+    <h3>🚨 Alert timeline</h3>
+    <div class="card-sub">alerts raised for {{ selected_id }}</div>
+    {% if equip_alerts %}
+      {% for a in equip_alerts[:12] %}
+      <div style="border-left:3px solid {{ 'var(--danger)' if a.severity == 'critical' else 'var(--warning)' }};
+                  padding:7px 11px; margin-bottom:7px; background:rgba(255,255,255,.03); border-radius:6px;">
+        <div class="tiny mono muted">{{ a.created_at[11:19] }} · {{ a.status }} · {{ a.alert_id }}</div>
+        <div class="small">{{ a.message }}</div>
+      </div>
+      {% endfor %}
+    {% else %}<div class="empty">No alerts for this unit.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById('histSelect').addEventListener('change', function () {
+    location.href = '{{ url_for("pages.equipment_history") }}?id=' + this.value;
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Account Settings{% endblock %}
+{% block pagetitle %}Account Settings{% endblock %}
+{% block content %}
+{% set guest = account.get('guest') %}
+{% if guest %}
+<div class="sim-banner"><span>👤</span><div><strong>Guest session
+  ({{ account.display_name }}).</strong> Settings below are read-only — create a free account to
+  change your name, password and preferences.</div></div>
+{% endif %}
+
+<div class="grid grid-3">
+  <div class="card">
+    <h3>✏️ Profile</h3>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="profile">
+      <label>Display name</label>
+      <input name="display_name" value="{{ account.display_name }}" {{ 'disabled' if guest }}>
+      <label>Email</label>
+      <input value="{{ account.email or 'guest session (no email)' }}" disabled>
+      <button class="btn btn-primary btn-block mt-2" type="submit" {{ 'disabled' if guest }}>Save name</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>🔑 Password</h3>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="password">
+      <label>Current password</label>
+      <input type="password" name="current_password" autocomplete="current-password" {{ 'disabled' if guest }}>
+      <label>New password (min 6 chars)</label>
+      <input type="password" name="new_password" autocomplete="new-password" {{ 'disabled' if guest }}>
+      <button class="btn btn-primary btn-block mt-2" type="submit" {{ 'disabled' if guest }}>Change password</button>
+    </form>
+    <p class="tiny muted mt-1">Passwords are stored as salted PBKDF2-HMAC-SHA256 hashes
+      (200k iterations).</p>
+  </div>
+
+  <div class="card">
+    <h3>🎛 Preferences</h3>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="action" value="prefs">
+      <div class="check"><input type="checkbox" id="p_alert" name="alert_email"
+        {{ 'checked' if prefs.get('alert_email') }} {{ 'disabled' if guest }}>
+        <label for="p_alert" style="margin:0;">Notify me about critical alerts</label></div>
+      <div class="check"><input type="checkbox" id="p_sim" name="show_sim"
+        {{ 'checked' if prefs.get('show_sim_on_dashboard', true) }} {{ 'disabled' if guest }}>
+        <label for="p_sim" style="margin:0;">Show simulation panel on dashboard</label></div>
+      <label>Theme</label>
+      <select name="theme" {{ 'disabled' if guest }}>
+        <option value="industrial-dark" {{ 'selected' if prefs.get('theme', 'industrial-dark') == 'industrial-dark' }}>Industrial dark</option>
+      </select>
+      <button class="btn btn-primary btn-block mt-2" type="submit" {{ 'disabled' if guest }}>Save preferences</button>
+    </form>
+  </div>
+</div>
+
+<div class="card mt-2">
+  <h3>🔐 Authentication services status</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Service</th><th>Status</th><th>Configuration</th></tr></thead>
+      <tbody>
+        <tr><td>Email / password signup</td>
+          <td><span class="badge normal">operational</span></td>
+          <td class="small">Local SQLite account store</td></tr>
+        <tr><td>Email verification</td>
+          <td><span class="badge {{ 'normal' if auth_status.smtp_configured else 'warning' }}">
+            {{ 'operational (SMTP)' if auth_status.smtp_configured else 'development fallback' }}</span></td>
+          <td class="small">{% if auth_status.smtp_configured %}SMTP configured via .env
+            {% else %}No SMTP configured — the verification token is displayed in-app instead of
+            being emailed. Set SMTP_HOST/SMTP_USER/SMTP_PASSWORD in .env to enable real emails.{% endif %}</td></tr>
+        <tr><td>Google sign-in</td>
+          <td><span class="badge {{ 'normal' if auth_status.google_oauth_configured else 'warning' }}">
+            {{ 'configured' if auth_status.google_oauth_configured else 'not configured' }}</span></td>
+          <td class="small">{% if auth_status.google_oauth_configured %}OAuth credentials found in .env
+            {% else %}Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in .env and register the
+            redirect URL (see docs/deployment.md). The button explains this honestly instead of
+            faking a login.{% endif %}</td></tr>
+        <tr><td>Physical IoT hardware</td>
+          <td><span class="badge neutral">not present</span></td>
+          <td class="small">By design — virtual simulation only (see docs/hardware_and_safety.md)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Equipment Monitoring{% endblock %}
+{% block pagetitle %}Equipment Monitoring{% endblock %}
+{% block content %}
+<div class="sim-banner"><span>🧪</span><div>All equipment below is <strong>virtual demonstration
+  equipment</strong>. Readings are simulated — no physical machines are connected.</div></div>
+
+<div class="grid grid-32">
+  <div class="card">
+    <h3>🛠 Equipment registry</h3>
+    <div class="card-sub">{{ equipment|length }} registered units · select to inspect</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Location</th><th>Risk</th></tr></thead>
+        <tbody>
+        {% for e in equipment %}
+          <tr style="{{ 'background:rgba(77,163,255,.07);' if selected and e.id == selected.id else '' }}">
+            <td><a href="{{ url_for('pages.equipment', id=e.id) }}"><strong>{{ e.id }}</strong></a></td>
+            <td class="small">{{ e.name }}</td>
+            <td class="tiny muted">{{ e.location }}</td>
+            <td><span class="badge {{ 'high' if e.risk_level == 'High risk' else ('warning' if e.risk_level == 'Warning' else ('normal' if e.risk_level == 'Normal' else 'neutral')) }}">{{ e.risk_level }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    {% if selected %}
+    <div class="card mb-2">
+      <h3>{{ selected.id }} — {{ selected.name }}
+        <span class="badge {{ 'running' if selected.get('sim_status') == 'running' else 'neutral' }}">{{ selected.get('sim_status', 'idle') }}</span>
+        <span class="badge purple">{{ selected.kind }}</span>
+      </h3>
+      <div class="card-sub">{{ selected.location }} · {{ selected.profile.get('description', '') }}</div>
+      <div class="grid grid-4">
+        <div class="stat"><div class="label">Temperature</div>
+          <div class="value" style="font-size:20px;">{{ '%.1f' % selected.latest_reading.temperature_c ~ ' °C' if selected.latest_reading and selected.latest_reading.temperature_c is not none else '—' }}</div></div>
+        <div class="stat"><div class="label">Vibration</div>
+          <div class="value" style="font-size:20px;">{{ '%.2f' % selected.latest_reading.vibration_mm_s if selected.latest_reading and selected.latest_reading.vibration_mm_s is not none else '—' }}</div></div>
+        <div class="stat"><div class="label">Current</div>
+          <div class="value" style="font-size:20px;">{{ '%.1f' % selected.latest_reading.current_a if selected.latest_reading and selected.latest_reading.current_a is not none else '—' }}</div></div>
+        <div class="stat"><div class="label">Tool wear</div>
+          <div class="value" style="font-size:20px;">{{ selected.latest_reading.tool_wear_min if selected.latest_reading and selected.latest_reading.tool_wear_min is not none else '—' }}</div></div>
+      </div>
+      <div class="grid grid-3 mt-2">
+        <div class="stat {{ 'bad' if selected.latest_prediction and selected.latest_prediction.prediction_class == 1 else 'ok' }}">
+          <div class="label">Model prediction</div>
+          <div class="value" style="font-size:16px;">{{ selected.prediction }}</div>
+          <div class="hint">score {{ '%.3f' % selected.score if selected.score is not none else '—' }}</div>
+        </div>
+        <div class="stat {{ 'bad' if selected.risk_level == 'High risk' else ('warn' if selected.risk_level == 'Warning' else 'ok') }}">
+          <div class="label">Risk level</div>
+          <div class="value" style="font-size:16px;">{{ selected.risk_level }}</div>
+          <div class="hint">latest recorded prediction</div>
+        </div>
+        <div class="stat {{ 'bad' if selected.active_alerts else '' }}">
+          <div class="label">Active alerts</div>
+          <div class="value">{{ selected.active_alerts }}</div>
+          <div class="hint"><a href="{{ url_for('pages.alerts') }}">open alert management</a></div>
+        </div>
+      </div>
+      <div class="pill-row mt-2">
+        <span class="tiny muted">Last update:
+          {{ selected.last_update[:19].replace('T', ' ') if selected.last_update else 'never' }}</span>
+        <a class="btn btn-sm" href="{{ url_for('pages.sensors', id=selected.id) }}">Live sensors →</a>
+        <a class="btn btn-sm" href="{{ url_for('pages.equipment_history', id=selected.id) }}">History →</a>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('pages.prediction', id=selected.id) }}">Run prediction →</a>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>Prediction history</h3>
+        <div class="card-sub">Last {{ pred_history|length }} model outputs for {{ selected.id }}</div>
+        {% if pred_history %}
+        <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+          <table>
+            <thead><tr><th>Time</th><th>Prediction</th><th class="num">Score</th><th>Risk</th></tr></thead>
+            <tbody>
+            {% for p in pred_history %}
+              <tr>
+                <td class="num tiny">{{ p.ts[:19].replace('T', ' ') }}</td>
+                <td class="tiny">{{ 'FAILURE' if p.prediction_class == 1 else 'OK' }}</td>
+                <td class="num">{{ '%.3f' % p.score }}</td>
+                <td><span class="badge tiny {{ 'high' if p.risk_level == 'High risk' else ('warning' if p.risk_level == 'Warning' else 'normal') }}">{{ p.risk_level }}</span></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<div class="empty">No predictions for this unit yet.</div>{% endif %}
+      </div>
+      <div class="card">
+        <h3>Alerts</h3>
+        <div class="card-sub">Latest alerts for {{ selected.id }}</div>
+        {% if equip_alerts %}
+          {% for a in equip_alerts[:6] %}
+          <div style="border-left:3px solid {{ 'var(--danger)' if a.severity == 'critical' else 'var(--warning)' }}; padding:8px 12px; margin-bottom:8px; background:rgba(255,255,255,.03); border-radius:6px;">
+            <div class="tiny mono muted">{{ a.alert_id }} · {{ a.created_at[:19].replace('T', ' ') }} · {{ a.status }}</div>
+            <div class="small">{{ a.message }}</div>
+          </div>
+          {% endfor %}
+        {% else %}<div class="empty">No alerts for this unit.</div>{% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="empty"><div class="big">🚫</div>No equipment selected.</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

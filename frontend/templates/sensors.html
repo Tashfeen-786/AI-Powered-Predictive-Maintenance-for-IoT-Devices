@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Sensor Readings{% endblock %}
+{% block pagetitle %}Sensor Readings{% endblock %}
+{% block content %}
+<div class="sim-banner"><span>🧪</span><div>Live values are produced by the
+  <strong>virtual sensor simulator</strong> (synthetic readings) and update while a machine runs.</div></div>
+
+<div class="card mb-2">
+  <div class="pill-row">
+    <label style="margin:0;">Equipment</label>
+    <select id="sensorSelect" style="width:auto; min-width:260px;">
+      {% for e in equipment %}
+        <option value="{{ e.id }}" {{ 'selected' if e.id == selected_id }}>{{ e.id }} — {{ e.name }}</option>
+      {% endfor %}
+    </select>
+    <span class="badge neutral" id="sensorState">waiting…</span>
+    <span class="tiny muted">polls /api/simulation/status every 2 s</span>
+    <a class="btn btn-sm" href="{{ url_for('pages.simulation') }}">Open simulator controls →</a>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat info"><div class="label">🌡 Temperature</div><div class="value" id="vTemp">—</div><div class="hint">°C · machine air temperature</div></div>
+  <div class="stat info"><div class="label">🌡 Process temp</div><div class="value" id="vProc">—</div><div class="hint">°C · process temperature</div></div>
+  <div class="stat warn"><div class="label">📳 Vibration</div><div class="value" id="vVib">—</div><div class="hint">mm/s · warning ≥ 4.5</div></div>
+  <div class="stat ok"><div class="label">⚡ Current</div><div class="value" id="vCur">—</div><div class="hint">A · warning on ±30% deviation</div></div>
+</div>
+<div class="grid grid-4 mb-2">
+  <div class="stat"><div class="label">💧 Humidity</div><div class="value" id="vHum">—</div><div class="hint">% RH</div></div>
+  <div class="stat"><div class="label">⚙ Speed</div><div class="value" id="vRpm">—</div><div class="hint">rpm</div></div>
+  <div class="stat"><div class="label">🔧 Torque</div><div class="value" id="vTq">—</div><div class="hint">Nm</div></div>
+  <div class="stat"><div class="label">🪚 Tool wear</div><div class="value" id="vWear">—</div><div class="hint">min (≥200 = end of life)</div></div>
+</div>
+
+<div class="grid grid-23">
+  <div class="card">
+    <h3>📈 Live trends <span class="badge info"><span class="live-dot"></span> live</span></h3>
+    <div class="card-sub">Temperature · vibration · current over the last simulated ticks</div>
+    <div class="chart-box tall"><canvas id="sensorChart"></canvas></div>
+  </div>
+  <div class="card">
+    <h3>🤖 Latest model verdict</h3>
+    <div class="card-sub">scored by the trained Random Forest pipeline</div>
+    <div class="stat" id="verdictCard">
+      <div class="label">Prediction</div>
+      <div class="value" style="font-size:18px;" id="vPred">—</div>
+      <div class="hint" id="vScore">score — · risk —</div>
+    </div>
+    <div class="divider"></div>
+    <h3>Thresholds</h3>
+    <dl class="kv tiny">
+      <dt>Temperature</dt><dd>⚠ ≥ 28.5 °C · 🚨 ≥ 30.0 °C</dd>
+      <dt>Vibration</dt><dd>⚠ ≥ 4.5 mm/s · 🚨 ≥ 7.0 mm/s</dd>
+      <dt>Current</dt><dd>⚠ ±30% · 🚨 ±50% from baseline</dd>
+      <dt>Humidity</dt><dd>⚠ outside 30–70 %</dd>
+      <dt>Model score bands</dt><dd>Normal &lt; {{ risk_info.get('warning_min', 0.35) }} ≤ Warning &lt; {{ risk_info.get('high_min', 0.752) }} ≤ High risk</dd>
+    </dl>
+    <p class="tiny muted mt-1">Threshold alerts are independent of the ML model.
+      Model score ≠ calibrated failure probability.</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/sensors.js') }}"></script>
+{% endblock %}

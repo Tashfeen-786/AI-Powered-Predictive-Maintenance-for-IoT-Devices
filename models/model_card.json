@@ -1,0 +1,195 @@
+{
+  "model_name": "Failure Prediction Pipeline",
+  "model_version": "1.0.0",
+  "algorithm": "Random Forest",
+  "baseline_algorithm": "Logistic Regression",
+  "trained_at_utc": "2026-12-16T20:57:50.357308+00:00",
+  "training_duration_s": 19.42,
+  "python_version": "3.13.18",
+  "sklearn_version": "1.6.1",
+  "random_seed": 42,
+  "dataset": {
+    "name": "AI4I 2020 Predictive Maintenance Dataset",
+    "source": "UCI Machine Learning Repository",
+    "url": "https://archive.ics.uci.edu/dataset/601/ai4i+2020+predictive+maintenance+dataset",
+    "license": "CC BY 4.0 (Creative Commons Attribution 4.0 International)",
+    "rows": 10000,
+    "target": "Machine failure (binary: 0 = no failure, 1 = failure)",
+    "failure_rate_pct": 3.39
+  },
+  "split_strategy": {
+    "type": "stratified 80/20 shuffle split (cross-sectional data - no chronological order exists)",
+    "test_size": 0.2,
+    "seed": 42,
+    "model_selection": "5-fold stratified CV on training partition only; test partition used once",
+    "leakage_controls": [
+      "scaler/encoder fit inside Pipeline on training folds only",
+      "no aggregate or target-derived features",
+      "test set never used for hyperparameter or threshold selection"
+    ]
+  },
+  "features": {
+    "numeric": [
+      "air_temperature_k",
+      "process_temperature_k",
+      "process_air_delta_k",
+      "rotational_speed_rpm",
+      "torque_nm",
+      "tool_wear_min",
+      "mechanical_power_kw"
+    ],
+    "categorical": [
+      "type"
+    ],
+    "order": [
+      "air_temperature_k",
+      "process_temperature_k",
+      "process_air_delta_k",
+      "rotational_speed_rpm",
+      "torque_nm",
+      "tool_wear_min",
+      "mechanical_power_kw",
+      "type"
+    ],
+    "derived": {
+      "process_air_delta_k": "process_temperature_k - air_temperature_k",
+      "mechanical_power_kw": "torque_nm * rotational_speed_rpm / 9549"
+    }
+  },
+  "label_mapping": {
+    "0": "No failure predicted",
+    "1": "Failure predicted"
+  },
+  "decision_threshold": 0.5,
+  "risk_bands": [
+    {
+      "level": "High risk",
+      "key": "high",
+      "min": 0.65,
+      "max": 1.0
+    },
+    {
+      "level": "Warning",
+      "key": "warning",
+      "min": 0.35,
+      "max": 0.65
+    },
+    {
+      "level": "Normal",
+      "key": "normal",
+      "min": 0.0,
+      "max": 0.35
+    }
+  ],
+  "risk_band_derivation": {
+    "method": "display bands from held-out score distributions: Warning = 95th percentile of scores on correctly-classified non-failure units; High = median score of failure units (clamped to [0.35,0.65] sanity bounds)",
+    "warning_min": 0.35,
+    "high_min": 0.752,
+    "disclaimer": "Bands are a UI aid, NOT calibrated real-world failure probabilities."
+  },
+  "cross_validation": {
+    "Logistic Regression": {
+      "roc_auc": {
+        "mean": 0.9196,
+        "std": 0.0121
+      },
+      "f1": {
+        "mean": 0.2744,
+        "std": 0.0181
+      },
+      "recall": {
+        "mean": 0.8231,
+        "std": 0.048
+      },
+      "precision": {
+        "mean": 0.1647,
+        "std": 0.012
+      },
+      "ap": {
+        "mean": 0.4835,
+        "std": 0.0254
+      }
+    },
+    "Random Forest": {
+      "roc_auc": {
+        "mean": 0.9797,
+        "std": 0.0116
+      },
+      "f1": {
+        "mean": 0.8134,
+        "std": 0.0456
+      },
+      "recall": {
+        "mean": 0.7162,
+        "std": 0.0712
+      },
+      "precision": {
+        "mean": 0.9467,
+        "std": 0.0176
+      },
+      "ap": {
+        "mean": 0.8673,
+        "std": 0.0288
+      }
+    }
+  },
+  "test_metrics": {
+    "Logistic Regression": {
+      "accuracy": 0.8585,
+      "precision_failure": 0.1772,
+      "recall_failure": 0.8676,
+      "f1_failure": 0.2943,
+      "precision_normal": 0.9946,
+      "recall_normal": 0.8582,
+      "f1_normal": 0.9214,
+      "f1_macro": 0.6078,
+      "roc_auc": 0.934,
+      "pr_auc": 0.4659,
+      "confusion_matrix": {
+        "tn": 1658,
+        "fp": 274,
+        "fn": 9,
+        "tp": 59
+      },
+      "false_negative_rate": 0.1324,
+      "n_samples": 2000,
+      "n_failures": 68
+    },
+    "Random Forest": {
+      "accuracy": 0.9905,
+      "precision_failure": 0.9298,
+      "recall_failure": 0.7794,
+      "f1_failure": 0.848,
+      "precision_normal": 0.9923,
+      "recall_normal": 0.9979,
+      "f1_normal": 0.9951,
+      "f1_macro": 0.9215,
+      "roc_auc": 0.9743,
+      "pr_auc": 0.8613,
+      "confusion_matrix": {
+        "tn": 1928,
+        "fp": 4,
+        "fn": 15,
+        "tp": 53
+      },
+      "false_negative_rate": 0.2206,
+      "n_samples": 2000,
+      "n_failures": 68
+    }
+  },
+  "selection_rule": "highest mean CV ROC-AUC; tie-break failure-class recall",
+  "inference": {
+    "mean_ms": 57.2558,
+    "p95_ms": 59.8612,
+    "model_size_mb": 5.466
+  },
+  "training_context_file": "training_context.json",
+  "limitations": [
+    "Synthetic data generated by a simulation model (not measurements from a real factory).",
+    "Cross-sectional: one row per unit, no timestamps or per-unit time series.",
+    "No vibration, current or humidity channels - those exist only in the virtual simulator layer.",
+    "Strong class imbalance: 339 failures out of 10,000 rows (3.39%).",
+    "Probability outputs are not calibrated real-world failure probabilities.",
+    "LSTM/deep learning not used: dataset has no sequential structure (one row per unit, no timestamps) - see README."
+  ]
+}

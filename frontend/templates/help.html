@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Help & Documentation{% endblock %}
+{% block pagetitle %}Help &amp; Documentation{% endblock %}
+{% block content %}
+<div class="grid grid-2">
+  <div class="card">
+    <h3>🚀 Quick start</h3>
+    <ol class="small muted" style="line-height:2; padding-left:18px; margin:0;">
+      <li><strong>Dashboard</strong> — live overview of equipment, risk and alerts.</li>
+      <li><strong>Live Simulation</strong> — pick a machine + scenario, press ▶ Start.
+        Readings stream through the MQTT-style bus into the trained model.</li>
+      <li><strong>Failure Prediction</strong> — enter sensor values manually (or load a dataset
+        sample) and run a genuine model prediction.</li>
+      <li><strong>Alert Management</strong> — filter, acknowledge and resolve alerts.</li>
+      <li><strong>Reports</strong> — export predictions/alerts/readings as CSV.</li>
+    </ol>
+    <div class="divider"></div>
+    <h3>🧪 Simulation scenarios</h3>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scenario</th><th>What happens</th></tr></thead>
+        <tbody>
+        <tr><td>A — Normal</td><td class="small">Baseline operation with measurement noise</td></tr>
+        <tr><td>B — Overheating</td><td class="small">Temperature &amp; process delta rise gradually</td></tr>
+        <tr><td>C — Vibration</td><td class="small">Vibration ramps up with a speed wobble</td></tr>
+        <tr><td>D — Current fluctuation</td><td class="small">Load swings → unstable current/torque</td></tr>
+        <tr><td>E — Combined degradation</td><td class="small">Multiple sensors degrade together</td></tr>
+        <tr><td>F — Failure risk</td><td class="small">Aggressive degradation from a pre-worn state —
+          the model is expected to raise failure predictions</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card mb-2">
+      <h3>🔌 REST API quick reference</h3>
+      <pre class="codeblock">GET  /api/health          service + model + bus status
+GET  /api/model-info      model card &amp; metrics
+GET  /api/equipment       registry + latest readings
+GET  /api/metrics         evaluation metrics
+POST /api/predict         { "temperature": 25.5,
+                           "process_temperature": 35.5,
+                           "rotational_speed": 1500,
+                           "torque": 35, "tool_wear": 60,
+                           "type": "L", "vibration": 1.2,
+                           "current": 14, "humidity": 45 }
+POST /api/sensor-data     external readings with equipment_id
+GET  /api/alerts          ?status=new&amp;severity=critical
+POST /api/alerts/&lt;id&gt;/ack
+POST /api/alerts/&lt;id&gt;/resolve
+GET  /api/history         recent predictions
+GET  /api/readings        recent sensor readings
+POST /api/simulation/start|pause|resume|stop|reset
+GET  /api/simulation/status
+GET  /api/reports/summary
+GET  /api/export/&lt;kind&gt;.csv</pre>
+      <p class="tiny muted">Errors return <code>{"status":"error","error":"...","code":"..."}</code>
+        with a proper HTTP status. Request bodies are limited to 64 KB.</p>
+    </div>
+
+    <div class="card">
+      <h3>📚 Full documentation (in the project folder)</h3>
+      <ul class="small" style="line-height:2; padding-left:18px; margin:0;">
+        <li><code>README.md</code> — complete project documentation</li>
+        <li><code>docs/architecture.md</code> — system &amp; data-flow diagrams</li>
+        <li><code>docs/dataset_card.md</code> — dataset provenance &amp; license</li>
+        <li><code>docs/api_reference.md</code> — endpoint details</li>
+        <li><code>docs/alerts_and_risk.md</code> — thresholds &amp; risk bands</li>
+        <li><code>docs/testing_report.md</code> — executed test results</li>
+        <li><code>docs/deployment.md</code> — production configuration</li>
+        <li><code>docs/hardware_and_safety.md</code> — hardware limits</li>
+        <li><code>docs/github_preparation.md</code> — repo &amp; portfolio materials</li>
+      </ul>
+      <div class="divider"></div>
+      <p class="tiny muted" style="margin:0;">Honesty notes: Google OAuth and real email delivery
+        are only active when credentials are configured in <code>.env</code>; MQTT uses a local
+        in-process fallback unless a broker is configured; no physical hardware is attached.</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

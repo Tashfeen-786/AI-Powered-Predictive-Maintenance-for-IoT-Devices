@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block pagetitle %}Main Dashboard{% endblock %}
+{% block content %}
+<div class="sim-banner">
+  <span>🧪</span>
+  <div><strong>Simulation data.</strong> Statistics below come from the virtual IoT simulator and
+  recorded predictions — not from physical industrial sensors.</div>
+</div>
+
+{% set running = (sim.machines | selectattr('status', 'equalto', 'running') | list | length) if sim else 0 %}
+
+<div class="grid grid-4 mb-2">
+  <div class="stat info">
+    <div class="label">Registered equipment</div>
+    <div class="value">{{ equipment | length }}</div>
+    <div class="hint">demonstration units in registry</div>
+  </div>
+  <div class="stat {{ 'ok' if running else '' }}">
+    <div class="label">Currently simulated</div>
+    <div class="value">{{ running }}</div>
+    <div class="hint">machines streaming right now</div>
+  </div>
+  <div class="stat ok">
+    <div class="label">Normal</div>
+    <div class="value">{{ risk_dist.get('Normal', 0) }}</div>
+    <div class="hint">equipment with latest risk = normal</div>
+  </div>
+  <div class="stat warn">
+    <div class="label">Warning</div>
+    <div class="value">{{ risk_dist.get('Warning', 0) }}</div>
+    <div class="hint">equipment needing attention</div>
+  </div>
+</div>
+
+<div class="grid grid-4 mb-2">
+  <div class="stat bad">
+    <div class="label">High risk</div>
+    <div class="value">{{ risk_dist.get('High risk', 0) }}</div>
+    <div class="hint">equipment with latest high risk</div>
+  </div>
+  <div class="stat bad">
+    <div class="label">Failure predictions</div>
+    <div class="value">{{ pred_stats.failure_predictions }}</div>
+    <div class="hint">of {{ pred_stats.total }} recorded predictions</div>
+  </div>
+  <div class="stat warn">
+    <div class="label">Active alerts</div>
+    <div class="value">{{ alerts.new if alerts else 0 }}</div>
+    <div class="hint">{{ alerts.get('new_critical', 0) }} critical · <a href="{{ url_for('pages.alerts') }}">manage</a></div>
+  </div>
+  <div class="stat info">
+    <div class="label">Model</div>
+    <div class="value" style="font-size:19px;">{{ selected_model }}</div>
+    <div class="hint">ROC-AUC {{ metrics.get('roc_auc', '—') }} · F1(fail) {{ metrics.get('f1_failure', '—') }}</div>
+  </div>
+</div>
+
+<div class="grid grid-23 mb-2">
+  <div class="card">
+    <h3>📈 Live sensor trends <span class="badge info"><span class="live-dot"></span> simulated stream</span></h3>
+    <div class="card-sub">Temperature / vibration / current of the selected machine (from the simulator)</div>
+    <div class="chart-box tall"><canvas id="trendChart"></canvas></div>
+    <div class="pill-row mt-1">
+      <label style="margin:0;">Machine</label>
+      <select id="trendMachine" style="width:auto; min-width:220px;">
+        {% for m in equipment %}<option value="{{ m.id }}">{{ m.id }} — {{ m.name }}</option>{% endfor %}
+      </select>
+      <span class="tiny muted" id="trendNote">history appears once the simulation runs</span>
+    </div>
+  </div>
+  <div class="card">
+    <h3>🎯 Risk distribution</h3>
+    <div class="card-sub">Latest risk level per equipment unit</div>
+    <div class="chart-box"><canvas id="riskChart"></canvas></div>
+    <div class="divider"></div>
+    <dl class="kv">
+      <dt>Dataset</dt><dd>{{ dataset.name }}</dd>
+      <dt>Records</dt><dd>{{ dataset.records }} · failure rate {{ inspection.get('class_balance', {}).get('failure_rate_pct', '—') }}%</dd>
+      <dt>Alerts total</dt><dd>{{ alerts.total if alerts else 0 }} ({{ alerts.get('new', 0) }} active)</dd>
+    </dl>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <h3>🎯 Recent predictions</h3>
+    <div class="card-sub">Latest outputs of the trained model</div>
+    {% if pred_stats.recent %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Equipment</th><th>Prediction</th><th class="num">Score</th><th>Risk</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for p in pred_stats.recent %}
+          <tr>
+            <td class="num">{{ p.ts[:19].replace('T', ' ') }}</td>
+            <td>{{ p.equipment_id }}</td>
+            <td><span class="badge {{ 'critical' if p.prediction_class == 1 else 'normal' }}">{{ 'FAILURE' if p.prediction_class == 1 else 'OK' }}</span></td>
+            <td class="num">{{ '%.3f' % p.score }}</td>
+            <td><span class="badge {{ 'high' if p.risk_level == 'High risk' else ('warning' if p.risk_level == 'Warning' else 'normal') }}">{{ p.risk_level }}</span></td>
+            <td class="tiny muted">{{ p.source }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><div class="big">📭</div>No predictions yet — run the simulation or use the Prediction page.</div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>🚨 Latest alerts</h3>
+    <div class="card-sub">Model-based and threshold-based alerts</div>
+    {% if alerts and alerts.get('total', 0) > 0 %}
+      {% if recent_alerts %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alert</th><th>Equipment</th><th>Severity</th><th>Status</th></tr></thead>
+          <tbody>
+          {% for a in recent_alerts %}
+            <tr>
+              <td><span class="mono tiny">{{ a.alert_id }}</span><br><span class="tiny muted">{{ a.message[:64] }}{% if a.message|length > 64 %}…{% endif %}</span></td>
+              <td>{{ a.equipment_id }}</td>
+              <td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td>
+              <td><span class="badge {{ 'warning' if a.status == 'new' else ('info' if a.status == 'acknowledged' else 'normal') }}">{{ a.status }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="small mt-1 muted"><a href="{{ url_for('pages.alerts') }}">Open Alert Management for actions →</a></div>
+      {% endif %}
+      <div class="pill-row mt-2">
+        <span class="badge critical">{{ alerts.get('new_critical', 0) }} critical active</span>
+        <span class="badge warning">{{ alerts.get('new_warning', 0) }} warning active</span>
+        <span class="badge neutral">{{ alerts.get('acknowledged', 0) }} acknowledged</span>
+        <span class="badge normal">{{ alerts.get('resolved', 0) }} resolved</span>
+      </div>
+    {% else %}
+      <div class="empty"><div class="big">✅</div>No alerts recorded yet.</div>
+    {% endif %}
+    <div class="divider"></div>
+    <h3>🧾 Recent sensor readings</h3>
+    {% if recent_readings %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time</th><th>Equip.</th><th class="num">Temp °C</th><th class="num">Vib mm/s</th><th class="num">Curr A</th><th>Source</th></tr></thead>
+        <tbody>
+        {% for r in recent_readings %}
+          <tr>
+            <td class="num">{{ r.ts[:19].replace('T', ' ') }}</td>
+            <td>{{ r.equipment_id }}</td>
+            <td class="num">{{ r.temperature_c if r.temperature_c is not none else '—' }}</td>
+            <td class="num">{{ r.vibration_mm_s if r.vibration_mm_s is not none else '—' }}</td>
+            <td class="num">{{ r.current_a if r.current_a is not none else '—' }}</td>
+            <td class="tiny muted">{{ r.source }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><div class="big">📡</div>No sensor readings recorded yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>📊 Equipment status overview</h3>
+  <div class="card-sub">Click a row to open its monitoring page</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Equipment</th><th>Type</th><th>Status</th><th>Latest temp °C</th><th>Latest vib</th><th>Prediction</th><th>Risk</th><th>Alerts</th></tr></thead>
+      <tbody>
+      {% for e in equipment %}
+        <tr>
+          <td><a href="{{ url_for('pages.equipment', id=e.id) }}"><strong>{{ e.id }}</strong></a><br><span class="tiny muted">{{ e.name }}</span></td>
+          <td>{{ e.kind }}</td>
+          <td><span class="badge {{ 'running' if e.get('sim_status') == 'running' else 'neutral' }}">{{ e.get('sim_status', 'idle') }}</span></td>
+          <td class="num">{{ '%.1f' % e.latest_reading.temperature_c if e.latest_reading and e.latest_reading.temperature_c is not none else '—' }}</td>
+          <td class="num">{{ '%.2f' % e.latest_reading.vibration_mm_s if e.latest_reading and e.latest_reading.vibration_mm_s is not none else '—' }}</td>
+          <td class="tiny">{{ e.prediction }}</td>
+          <td><span class="badge {{ 'high' if e.risk_level == 'High risk' else ('warning' if e.risk_level == 'Warning' else ('normal' if e.risk_level == 'Normal' else 'neutral')) }}">{{ e.risk_level }}</span></td>
+          <td>{% if e.active_alerts %}<span class="badge critical">{{ e.active_alerts }}</span>{% else %}<span class="badge normal">0</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const SIM = {{ (sim or {}) | tojson }};
+  const RISK = {{ risk_dist | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

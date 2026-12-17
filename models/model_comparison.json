@@ -1,0 +1,93 @@
+{
+  "Logistic Regression": {
+    "cv": {
+      "roc_auc": {
+        "mean": 0.9196,
+        "std": 0.0121
+      },
+      "f1": {
+        "mean": 0.2744,
+        "std": 0.0181
+      },
+      "recall": {
+        "mean": 0.8231,
+        "std": 0.048
+      },
+      "precision": {
+        "mean": 0.1647,
+        "std": 0.012
+      },
+      "ap": {
+        "mean": 0.4835,
+        "std": 0.0254
+      }
+    },
+    "test": {
+      "accuracy": 0.8585,
+      "precision_failure": 0.1772,
+      "recall_failure": 0.8676,
+      "f1_failure": 0.2943,
+      "precision_normal": 0.9946,
+      "recall_normal": 0.8582,
+      "f1_normal": 0.9214,
+      "f1_macro": 0.6078,
+      "roc_auc": 0.934,
+      "pr_auc": 0.4659,
+      "confusion_matrix": {
+        "tn": 1658,
+        "fp": 274,
+        "fn": 9,
+        "tp": 59
+      },
+      "false_negative_rate": 0.1324,
+      "n_samples": 2000,
+      "n_failures": 68
+    }
+  },
+  "Random Forest": {
+    "cv": {
+      "roc_auc": {
+        "mean": 0.9797,
+        "std": 0.0116
+      },
+      "f1": {
+        "mean": 0.8134,
+        "std": 0.0456
+      },
+      "recall": {
+        "mean": 0.7162,
+        "std": 0.0712
+      },
+      "precision": {
+        "mean": 0.9467,
+        "std": 0.0176
+      },
+      "ap": {
+        "mean": 0.8673,
+        "std": 0.0288
+      }
+    },
+    "test": {
+      "accuracy": 0.9905,
+      "precision_failure": 0.9298,
+      "recall_failure": 0.7794,
+      "f1_failure": 0.848,
+      "precision_normal": 0.9923,
+      "recall_normal": 0.9979,
+      "f1_normal": 0.9951,
+      "f1_macro": 0.9215,
+      "roc_auc": 0.9743,
+      "pr_auc": 0.8613,
+      "confusion_matrix": {
+        "tn": 1928,
+        "fp": 4,
+        "fn": 15,
+        "tp": 53
+      },
+      "false_negative_rate": 0.2206,
+      "n_samples": 2000,
+      "n_failures": 68
+    }
+  },
+  "selected": "Random Forest"
+}

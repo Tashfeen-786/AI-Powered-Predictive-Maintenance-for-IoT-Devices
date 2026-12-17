@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Alert Management{% endblock %}
+{% block pagetitle %}Alert Management{% endblock %}
+{% block content %}
+<div class="grid grid-4 mb-2">
+  <div class="stat bad"><div class="label">Active (new)</div><div class="value">{{ alert_stats.new }}</div>
+    <div class="hint">{{ alert_stats.get('new_critical', 0) }} critical · {{ alert_stats.get('new_warning', 0) }} warning</div></div>
+  <div class="stat warn"><div class="label">Acknowledged</div><div class="value">{{ alert_stats.acknowledged }}</div>
+    <div class="hint">under review</div></div>
+  <div class="stat ok"><div class="label">Resolved</div><div class="value">{{ alert_stats.resolved }}</div>
+    <div class="hint">closed</div></div>
+  <div class="stat info"><div class="label">Total ever</div><div class="value">{{ alert_stats.total }}</div>
+    <div class="hint">two layers: model + threshold</div></div>
+</div>
+
+<div class="card">
+  <div class="pill-row mb-1">
+    <div class="tabs" style="border:none; margin:0; flex:1;">
+      <a class="{{ 'active' if filter_status == 'all' }}" href="{{ url_for('pages.alerts') }}">All</a>
+      <a class="{{ 'active' if filter_status == 'new' }}" href="{{ url_for('pages.alerts', status='new') }}">New</a>
+      <a class="{{ 'active' if filter_status == 'acknowledged' }}" href="{{ url_for('pages.alerts', status='acknowledged') }}">Acknowledged</a>
+      <a class="{{ 'active' if filter_status == 'resolved' }}" href="{{ url_for('pages.alerts', status='resolved') }}">Resolved</a>
+    </div>
+    <label style="margin:0;">Severity</label>
+    <select id="severityFilter" style="width:auto;">
+      <option value="all" {{ 'selected' if filter_severity == 'all' }}>All</option>
+      <option value="critical" {{ 'selected' if filter_severity == 'critical' }}>Critical</option>
+      <option value="warning" {{ 'selected' if filter_severity == 'warning' }}>Warning</option>
+    </select>
+    <span class="tiny muted">{{ alerts|length }} shown</span>
+  </div>
+
+  {% if alerts %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Alert ID</th><th>Created</th><th>Equipment</th><th>Type</th><th>Severity</th>
+        <th>Message</th><th>Prediction</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+      {% for a in alerts %}
+        <tr id="alert-row-{{ a.id }}">
+          <td class="mono tiny">{{ a.alert_id }}</td>
+          <td class="num tiny">{{ a.created_at[:19].replace('T', ' ') }}</td>
+          <td>{{ a.equipment_id }}</td>
+          <td><span class="badge tiny {{ 'purple' if a.alert_type == 'model_prediction' else 'neutral' }}">
+            {{ 'MODEL' if a.alert_type == 'model_prediction' else 'THRESHOLD' }}
+            {% if a.sensor and a.sensor != 'model' %}· {{ a.sensor }}{% endif %}</span></td>
+          <td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td>
+          <td class="small" style="min-width:260px;">{{ a.message }}
+            <div class="tiny muted">💡 {{ a.recommendation }}</div></td>
+          <td class="tiny">{{ a.prediction or '—' }}{% if a.risk_level %}<br><span class="muted">{{ a.risk_level }}</span>{% endif %}</td>
+          <td><span class="badge {{ 'warning' if a.status == 'new' else ('info' if a.status == 'acknowledged' else 'normal') }}" id="alert-status-{{ a.id }}">{{ a.status }}</span></td>
+          <td>
+            <div class="btn-row" style="gap:6px;">
+              <button class="btn btn-sm" data-ack="{{ a.id }}" {{ 'disabled' if a.status != 'new' }}>Ack</button>
+              <button class="btn btn-sm btn-success" data-resolve="{{ a.id }}" {{ 'disabled' if a.status == 'resolved' }}>Resolve</button>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><div class="big">✅</div>No alerts match this filter.</div>
+  {% endif %}
+  <p class="tiny muted mt-2">Alert layers: <strong>MODEL</strong> = raised when the trained model
+    predicts failure / high risk · <strong>THRESHOLD</strong> = raised when a sensor crosses a
+    documented static limit (independent of the model). Recommendations are software-generated
+    suggestions — the software never repairs or switches off any machine.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/alerts.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Failure Prediction{% endblock %}
+{% block pagetitle %}Failure Prediction{% endblock %}
+{% block content %}
+{% set tm = metrics %}
+<div class="grid grid-32">
+  <div class="card">
+    <h3>🎯 Manual sensor input → model prediction</h3>
+    <div class="card-sub">Every result below is computed live by
+      {{ card.get('algorithm', 'the trained model') }} v{{ card.get('model_version', '') }}
+      (threshold {{ card.get('decision_threshold', 0.5) }})</div>
+
+    <div class="pill-row mb-1">
+      <span class="tiny muted">Load a sample:</span>
+      <button class="btn btn-sm" id="sampleNormal" type="button">Dataset normal row</button>
+      <button class="btn btn-sm" id="sampleFailure" type="button">Dataset failure row</button>
+      <button class="btn btn-sm" id="sampleBrief" type="button">Brief example payload</button>
+      {% if selected_id is defined and selected_id %}
+      <button class="btn btn-sm" id="sampleEquip" type="button" data-equip="{{ selected_id }}">Current {{ selected_id }} readings</button>
+      {% endif %}
+    </div>
+
+    <form id="predictForm">
+      <div class="form-row">
+        <div><label for="f_temp">Temperature * (°C)</label>
+          <input id="f_temp" name="temperature" type="number" step="any" required placeholder="25.5"></div>
+        <div><label for="f_proc">Process temperature (°C)</label>
+          <input id="f_proc" name="process_temperature" type="number" step="any" placeholder="35.5"></div>
+      </div>
+      <div class="form-row">
+        <div><label for="f_rpm">Rotational speed (rpm)</label>
+          <input id="f_rpm" name="rotational_speed" type="number" step="any" placeholder="1500"></div>
+        <div><label for="f_torque">Torque (Nm)</label>
+          <input id="f_torque" name="torque" type="number" step="any" placeholder="35"></div>
+      </div>
+      <div class="form-row">
+        <div><label for="f_wear">Tool wear (min)</label>
+          <input id="f_wear" name="tool_wear" type="number" step="any" placeholder="60"></div>
+        <div><label for="f_type">Product type</label>
+          <select id="f_type" name="type"><option>L</option><option>M</option><option>H</option></select></div>
+      </div>
+      <div class="divider"></div>
+      <p class="tiny muted" style="margin:0 0 4px;">Monitored channels (alert layer — not model
+        features of the AI4I dataset):</p>
+      <div class="form-row">
+        <div><label for="f_vib">Vibration (mm/s)</label>
+          <input id="f_vib" name="vibration" type="number" step="any" placeholder="1.2"></div>
+        <div><label for="f_cur">Current (A)</label>
+          <input id="f_cur" name="current" type="number" step="any" placeholder="14"></div>
+      </div>
+      <div class="form-row">
+        <div><label for="f_hum">Humidity (%)</label>
+          <input id="f_hum" name="humidity" type="number" step="any" placeholder="45"></div>
+        <div><label for="f_equip">Equipment label</label>
+          <select id="f_equip" name="equipment_id">
+            <option value="MANUAL-INPUT">MANUAL-INPUT (what-if query)</option>
+            {% for e in equipment %}<option value="{{ e.id }}">{{ e.id }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <button class="btn btn-primary btn-block mt-2" type="submit" id="predictBtn">
+        ▶ Run Prediction
+      </button>
+      <p class="form-note">Required: temperature. Missing model fields are defaulted from training
+        medians and the defaults are reported in the response warnings.</p>
+    </form>
+  </div>
+
+  <div>
+    <div class="card mb-2" id="resultCard">
+      <h3>🧾 Prediction result</h3>
+      <div id="resultEmpty" class="empty"><div class="big">🎯</div>Enter readings and run a prediction.</div>
+      <div id="resultBody" style="display:none;">
+        <div class="stat" id="resultStat">
+          <div class="label">Prediction</div>
+          <div class="value" style="font-size:22px;" id="rPrediction">—</div>
+          <div class="hint" id="rMeta"></div>
+        </div>
+        <dl class="kv mt-2">
+          <dt>Model score</dt><dd id="rScore">—</dd>
+          <dt>Risk level</dt><dd id="rRisk">—</dd>
+          <dt>Equipment</dt><dd id="rEquip">—</dd>
+          <dt>Model</dt><dd id="rModel">—</dd>
+          <dt>Timestamp</dt><dd id="rTime">—</dd>
+          <dt>Source</dt><dd id="rSource">—</dd>
+        </dl>
+        <div class="divider"></div>
+        <strong class="small">Warnings / notes</strong>
+        <ul class="small muted" id="rWarnings" style="padding-left:18px;"></ul>
+        <p class="tiny muted" id="rDisclaimer"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📐 Model performance context</h3>
+      <dl class="kv small">
+        <dt>Algorithm</dt><dd>{{ card.get('algorithm') }}</dd>
+        <dt>Accuracy</dt><dd>{{ tm.get('accuracy', '—') }}</dd>
+        <dt>Recall (failure)</dt><dd>{{ tm.get('recall_failure', '—') }}</dd>
+        <dt>Precision (failure)</dt><dd>{{ tm.get('precision_failure', '—') }}</dd>
+        <dt>ROC-AUC</dt><dd>{{ tm.get('roc_auc', '—') }}</dd>
+        <dt>Risk bands</dt>
+        <dd>Normal &lt; {{ risk_info.get('warning_min', 0.35) }} ≤ Warning &lt; {{ risk_info.get('high_min', 0.752) }} ≤ High risk</dd>
+      </dl>
+      <p class="tiny muted mt-1">The score is a model output, not a calibrated real-world
+        failure probability. Predictions on simulated inputs reflect synthetic readings.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.SAMPLES = {{ samples | tojson }};
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/prediction.js') }}"></script>
+{% endblock %}

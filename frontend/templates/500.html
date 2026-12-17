@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Server Error{% endblock %}
+{% block pagetitle %}500 — Server Error{% endblock %}
+{% block content %}
+<div class="empty" style="padding:60px 20px;">
+  <div class="big">⚠️</div>
+  <h2>Something went wrong</h2>
+  <p class="muted">An unexpected server error occurred. Check the backend console log,
+    then try again.</p>
+  <div class="btn-row" style="justify-content:center;">
+    <a class="btn btn-primary" href="{{ url_for('pages.dashboard') }}">Back to Dashboard</a>
+    <a class="btn" href="{{ url_for('pages.help_page') }}">Help</a>
+  </div>
+</div>
+{% endblock %}

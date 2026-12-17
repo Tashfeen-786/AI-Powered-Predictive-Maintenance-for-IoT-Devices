@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Data Preprocessing{% endblock %}
+{% block pagetitle %}Data Preprocessing{% endblock %}
+{% block content %}
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <h3>🧼 Cleaning pipeline report</h3>
+    <div class="card-sub">src/preprocessing/cleaner.py → outputs/cleaning_report.json</div>
+    {% if cleaning %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>Step</th><th>Finding</th></tr></thead>
+        <tbody>
+        {% for step in cleaning.get('steps', []) %}
+          <tr>
+            <td class="num">{{ loop.index }}</td>
+            <td><strong>{{ step.step.replace('_', ' ') }}</strong></td>
+            <td class="small">
+              {% for k, v in step.items() if k != 'step' %}
+                <div><span class="muted">{{ k.replace('_', ' ') }}:</span>
+                <span class="mono">{{ v if v is not mapping else v }}</span></div>
+              {% endfor %}
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="pill-row mt-2">
+      <span class="badge {{ 'normal' if cleaning.get('status') == 'clean' else 'warning' }}">status: {{ cleaning.get('status') }}</span>
+      <span class="badge info">rows: {{ cleaning.get('rows_before') }} → {{ cleaning.get('rows_after') }}</span>
+    </div>
+    {% else %}
+    <div class="empty">Cleaning report not generated yet — run <code>python scripts/prepare_data.py</code>.</div>
+    {% endif %}
+    <p class="tiny muted mt-1">Policy: unusual values are <strong>inspected, not auto-deleted</strong> —
+      extreme readings can be genuine early signs of machine problems.</p>
+  </div>
+
+  <div class="card">
+    <h3>🧮 Feature engineering</h3>
+    <div class="card-sub">src/feature_engineering/features.py</div>
+    <p class="small muted">Model input features (canonical order):</p>
+    <div class="pill-row">
+      {% for f in feature_order %}<span class="tech-chip">{{ f }}</span>{% endfor %}
+    </div>
+    <p class="small muted mt-2">Derived features:</p>
+    <ul class="small muted" style="line-height:1.8;">
+      <li><code>process_air_delta_k</code> = process_temperature_k − air_temperature_k</li>
+      <li><code>mechanical_power_kw</code> = torque_nm × rotational_speed_rpm / 9549</li>
+      <li><code>type</code> (L/M/H) one-hot encoded inside the sklearn Pipeline</li>
+    </ul>
+    <p class="small muted">Leakage controls:</p>
+    <ul class="small muted" style="line-height:1.8;">
+      <li>Scaler/encoder fit on training folds only (inside the Pipeline)</li>
+      <li>No aggregate or target-derived features</li>
+      <li>Cross-sectional data → no rolling/lag features possible (documented)</li>
+      <li>Test partition touched exactly once, after model selection</li>
+    </ul>
+  </div>
+</div>
+
+<h2 class="mt-2">EDA figures (generated from real data)</h2>
+<div class="grid grid-2 mt-1">
+  {% for f in figures %}
+  <figure class="card" style="padding:12px;">
+    <img src="{{ url_for('pages.figure', name=f) }}" alt="{{ f }}">
+    <figcaption>{{ f }}</figcaption>
+  </figure>
+  {% endfor %}
+</div>
+
+<div class="card mt-2">
+  <h3>⚙️ Scaling &amp; transformation</h3>
+  <p class="small muted" style="margin:0;">
+    <code>StandardScaler</code> for numeric features and <code>OneHotEncoder</code> for the product
+    type are fitted <strong>only on training data</strong>, inside the scikit-learn
+    <code>Pipeline</code> — the exact same transformation runs at inference time, so training and
+    serving can never diverge. The full pipeline (preprocessor + model) is persisted with joblib
+    in <code>models/failure_prediction_pipeline.joblib</code>.
+  </p>
+</div>
+{% endblock %}

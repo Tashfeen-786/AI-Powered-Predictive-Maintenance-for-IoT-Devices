@@ -1,0 +1,46 @@
+{
+  "steps": [
+    {
+      "step": "dtype_normalisation",
+      "detail": "numeric columns coerced with median fallback; type upper-cased",
+      "values_repaired": 0
+    },
+    {
+      "step": "missing_values",
+      "missing_before": 0,
+      "missing_after": 0,
+      "strategy": "median imputation (only applied if missing values exist)"
+    },
+    {
+      "step": "duplicates",
+      "duplicates_found": 0,
+      "removed": 0
+    },
+    {
+      "step": "invalid_values",
+      "out_of_hard_range": {},
+      "invalid_type_labels": 0,
+      "action": "median-imputed physical values; invalid type labels would be set to 'M' (none present in this dataset)"
+    },
+    {
+      "step": "outlier_inspection",
+      "iqr_outlier_counts": {
+        "air_temperature_k": 0,
+        "process_temperature_k": 0,
+        "rotational_speed_rpm": 418,
+        "torque_nm": 69,
+        "tool_wear_min": 0
+      },
+      "action": "reported only - unusual readings are NOT deleted because they may be genuine early signs of machine problems"
+    },
+    {
+      "step": "label_integrity",
+      "invalid_labels": 0,
+      "positive_samples": 339,
+      "class_imbalance_ratio": 28.5
+    }
+  ],
+  "rows_before": 10000,
+  "rows_after": 10000,
+  "status": "clean"
+}

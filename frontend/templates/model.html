@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Model Information{% endblock %}
+{% block pagetitle %}Model Information{% endblock %}
+{% block content %}
+{% set sel = card.get('algorithm', '—') %}
+{% set tm = card.get('test_metrics', {}).get(sel, {}) %}
+<div class="grid grid-3 mb-2">
+  <div class="stat info"><div class="label">Production model</div>
+    <div class="value" style="font-size:20px;">{{ sel }}</div>
+    <div class="hint">{{ card.get('model_name', '') }} v{{ card.get('model_version', '') }}</div></div>
+  <div class="stat"><div class="label">Trained (UTC)</div>
+    <div class="value" style="font-size:15px;">{{ (card.get('trained_at_utc') or '')[:19].replace('T', ' ') }}</div>
+    <div class="hint">scikit-learn {{ card.get('sklearn_version', '') }} · seed {{ card.get('random_seed', '') }}</div></div>
+  <div class="stat ok"><div class="label">Test ROC-AUC</div>
+    <div class="value">{{ tm.get('roc_auc', '—') }}</div>
+    <div class="hint">PR-AUC {{ tm.get('pr_auc', '—') }} · recall(fail) {{ tm.get('recall_failure', '—') }}</div></div>
+</div>
+
+<div class="grid grid-2 mb-2">
+  <div class="card">
+    <h3>📦 Model card</h3>
+    <div class="card-sub">models/model_card.json — full persistence metadata</div>
+    <dl class="kv">
+      <dt>Algorithm (selected)</dt><dd><strong>{{ sel }}</strong> — {{ card.get('selection_rule', '') }}</dd>
+      <dt>Baseline</dt><dd>{{ card.get('baseline_algorithm') }}</dd>
+      <dt>Label mapping</dt><dd>{% for k, v in card.get('label_mapping', {}).items() %}<code>{{ k }} → {{ v }}</code> {% endfor %}</dd>
+      <dt>Decision threshold</dt><dd>{{ card.get('decision_threshold') }}</dd>
+      <dt>Feature order</dt><dd class="tiny mono">{{ card.get('features', {}).get('order', []) }}</dd>
+      <dt>Dataset</dt><dd>{{ card.get('dataset', {}).get('name') }} · {{ card.get('dataset', {}).get('rows') }} rows · {{ card.get('dataset', {}).get('license') }}</dd>
+      <dt>Split strategy</dt><dd class="small">{{ card.get('split_strategy', {}).get('type', '') }} (test_size={{ card.get('split_strategy', {}).get('test_size') }}, seed={{ card.get('split_strategy', {}).get('seed') }})</dd>
+      <dt>Inference latency</dt><dd>{{ card.get('inference', {}).get('mean_ms') }} ms mean · {{ card.get('inference', {}).get('model_size_mb') }} MB on disk</dd>
+      <dt>File</dt><dd class="mono tiny">models/failure_prediction_pipeline.joblib (+ logistic_regression_baseline.joblib)</dd>
+    </dl>
+    <div class="divider"></div>
+    <h3>🎚 Risk display bands</h3>
+    <p class="small muted" style="margin:0;">{{ risk_info.get('method', '') }}</p>
+    <div class="pill-row mt-1">
+      <span class="badge normal">Normal &lt; {{ risk_info.get('warning_min', 0.35) }}</span>
+      <span class="badge warning">Warning ≥ {{ risk_info.get('warning_min', 0.35) }}</span>
+      <span class="badge high">High risk ≥ {{ risk_info.get('high_min', 0.752) }}</span>
+    </div>
+    <p class="tiny muted mt-1">⚠ {{ risk_info.get('disclaimer', '') }}</p>
+  </div>
+
+  <div class="card">
+    <h3>🌳 Feature importance (Random Forest, Gini)</h3>
+    <div class="card-sub">Which measurements the model actually relies on</div>
+    {% if figures %}
+      <figure><img src="{{ url_for('pages.figure', name=figures[0]) }}" alt="Feature importance"></figure>
+    {% endif %}
+    <div class="table-wrap mt-1" style="max-height:220px; overflow-y:auto;">
+      <table>
+        <thead><tr><th>Feature</th><th class="num">Importance</th></tr></thead>
+        <tbody>
+        {% for k, v in (importance.get('random_forest_gini', {}) | dictsort(by='value', reverse=true)) %}
+          <tr><td class="small">{{ k }}</td><td class="num">{{ v }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h3>🧪 Test-set metrics ({{ sel }})</h3>
+    <div class="table-wrap">
+      <table>
+        <tbody>
+        <tr><td>Accuracy</td><td class="num">{{ tm.get('accuracy') }}</td></tr>
+        <tr><td>Precision (failure)</td><td class="num">{{ tm.get('precision_failure') }}</td></tr>
+        <tr><td>Recall (failure)</td><td class="num">{{ tm.get('recall_failure') }}</td></tr>
+        <tr><td>F1 (failure)</td><td class="num">{{ tm.get('f1_failure') }}</td></tr>
+        <tr><td>ROC-AUC</td><td class="num">{{ tm.get('roc_auc') }}</td></tr>
+        <tr><td>PR-AUC</td><td class="num">{{ tm.get('pr_auc') }}</td></tr>
+        <tr><td>Confusion matrix</td>
+          <td class="num tiny">TN={{ tm.get('confusion_matrix', {}).get('tn') }}
+            FP={{ tm.get('confusion_matrix', {}).get('fp') }}
+            FN={{ tm.get('confusion_matrix', {}).get('fn') }}
+            TP={{ tm.get('confusion_matrix', {}).get('tp') }}</td></tr>
+        <tr><td>False-negative rate</td><td class="num">{{ tm.get('false_negative_rate') }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <h3>⚖️ Why this model?</h3>
+    <p class="small muted">Both implemented models were compared with 5-fold stratified CV on the
+      training partition:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Model</th><th class="num">CV ROC-AUC</th><th class="num">CV F1</th><th class="num">CV recall(fail)</th></tr></thead>
+        <tbody>
+        {% for name, cv in card.get('cross_validation', {}).items() %}
+          <tr>
+            <td>{{ name }} {% if name == sel %}<span class="badge info">selected</span>{% endif %}</td>
+            <td class="num">{{ cv.roc_auc.mean }} ± {{ cv.roc_auc.std }}</td>
+            <td class="num">{{ cv.f1.mean }}</td>
+            <td class="num">{{ cv.recall.mean }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted mt-2"><strong>Logistic Regression</strong> caught more failures but produced
+      274 false alarms on the test set; <strong>Random Forest</strong> delivered far better precision
+      and F1 while keeping strong recall — the practical trade-off for maintenance teams
+      (missed failures vs. nuisance alerts).</p>
+    <p class="tiny muted">LSTM/deep learning: <strong>evaluated, not used</strong> — the dataset has
+      no sequential structure (one row per unit, no timestamps), so training an LSTM would require
+      fabricating sequences. See README "LSTM evaluation".</p>
+  </div>
+</div>
+{% endblock %}

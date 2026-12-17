@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In · AI-Powered Predictive Maintenance</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="pub">
+  <nav class="pub-nav">
+    <div class="brand-mini">
+      <div class="logo" style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4da3ff,#7c5cff);display:grid;place-items:center;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 5-7 4 5"/></svg>
+      </div>
+      <span>Predictive Maintenance · AI IoT</span>
+    </div>
+    <div class="links">
+      <a href="{{ url_for('pages.index') }}">Home</a>
+      <a href="{{ url_for('auth.signup') }}">Sign Up</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.guest') }}">Continue as Guest</a>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <div class="auth-wrap">
+    <div class="card auth-card">
+      <h2>Sign in to your account</h2>
+      <p class="muted small">Access the dashboard, simulation, predictions and alerts.</p>
+      <form method="post" action="{{ url_for('auth.login', next=request.args.get('next')) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="email">Email address</label>
+        <input id="email" type="email" name="email" required placeholder="you@example.com" autocomplete="email">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required placeholder="••••••••" autocomplete="current-password">
+        <button class="btn btn-primary btn-block mt-2" type="submit">Sign In</button>
+      </form>
+      <div class="hr-text">or</div>
+      <div class="alt-row">
+        <button class="btn btn-block" type="button"
+                onclick="location.href='{{ url_for('auth.google_login') }}'">
+          <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h5.9a5 5 0 0 1-2.2 3.3v2.8h3.6c2.1-2 3.3-4.9 3.3-8.3z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.8c-1 .7-2.3 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.6H2.1v2.9A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14a6.6 6.6 0 0 1 0-4.2V6.9H2.1a11 11 0 0 0 0 10.1L5.8 14z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2.1 6.9L5.8 9.8c.9-2.7 3.3-4.6 6.2-4.6z"/></svg>
+          Sign in with Google
+        </button>
+        <a class="btn btn-success btn-block" href="{{ url_for('auth.guest') }}">Continue as Guest</a>
+      </div>
+      <p class="form-note">Google sign-in activates only when OAuth credentials are configured in
+        <code>.env</code> (see docs/deployment.md). Guest mode needs no account at all.</p>
+      <p class="small mt-2">No account yet? <a href="{{ url_for('auth.signup') }}">Create one</a></p>
+    </div>
+  </div>
+
+  <footer class="pub-footer">
+    <div class="credit">Developed by Mohammad Tashfeen</div>
+  </footer>
+</div>
+<script>
+  setTimeout(() => document.querySelectorAll('.flashes .flash').forEach(f => {
+    f.style.transition = 'opacity .4s'; f.style.opacity = '0'; setTimeout(() => f.remove(), 450);
+  }), 6000);
+</script>
+</body>
+</html>

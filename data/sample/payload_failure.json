@@ -1,0 +1,13 @@
+{
+  "temperature": 29.6,
+  "process_temperature": 40.1,
+  "rotational_speed": 2780,
+  "torque": 42.5,
+  "tool_wear": 241,
+  "type": "L",
+  "vibration": 6.4,
+  "current": 22.8,
+  "humidity": 28.0,
+  "equipment_id": "MOTOR-001",
+  "source": "sample_payload"
+}

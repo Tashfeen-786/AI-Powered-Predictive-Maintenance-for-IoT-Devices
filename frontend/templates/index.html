@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-Powered Predictive Maintenance for IoT Devices</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%234da3ff'/><path d='M28 62 L44 46 L56 56 L74 36' stroke='white' stroke-width='9' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+</head>
+<body>
+<div class="pub">
+  <nav class="pub-nav">
+    <div class="brand-mini">
+      <div class="logo" style="width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#4da3ff,#7c5cff);display:grid;place-items:center;">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 4 5-7 4 5"/></svg>
+      </div>
+      <span>Predictive Maintenance · AI IoT</span>
+    </div>
+    <div class="links">
+      <a href="#overview">Overview</a>
+      <a href="#applications">Applications</a>
+      <a href="#features">Features</a>
+      <a href="{{ url_for('pages.help_page') }}">Help</a>
+      <a href="{{ url_for('auth.login') }}">Sign In</a>
+      <a href="{{ url_for('auth.signup') }}">Sign Up</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('auth.guest') }}">Continue as Guest</a>
+    </div>
+  </nav>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+          <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <section class="hero">
+    <div class="credit-badge">⚡ Developed by Mohammad Tashfeen</div>
+    <h1>AI-Powered Predictive Maintenance System for IoT Devices</h1>
+    <p class="lead">
+      A complete industrial-AI demonstration: a genuine public dataset, real machine-learning
+      models, a virtual IoT sensor simulator, a Flask prediction API, dual-layer alerting and a
+      professional monitoring dashboard — running entirely without physical hardware.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="{{ url_for('pages.dashboard') }}">Open Dashboard →</a>
+      <a class="btn" href="{{ url_for('auth.guest') }}">Continue as Guest</a>
+      <a class="btn btn-ghost" href="{{ url_for('auth.login') }}">Sign In</a>
+    </div>
+    <div class="workflow-strip">
+      <span class="step">Sensor Data / Dataset</span><span class="arrow">→</span>
+      <span class="step">Collection</span><span class="arrow">→</span>
+      <span class="step">Validation</span><span class="arrow">→</span>
+      <span class="step">Cleaning</span><span class="arrow">→</span>
+      <span class="step">Feature Engineering</span><span class="arrow">→</span>
+      <span class="step">ML Model</span><span class="arrow">→</span>
+      <span class="step">Prediction</span><span class="arrow">→</span>
+      <span class="step">Risk</span><span class="arrow">→</span>
+      <span class="step">Alerts</span><span class="arrow">→</span>
+      <span class="step">Dashboard</span><span class="arrow">→</span>
+      <span class="step">Maintenance Advice</span>
+    </div>
+  </section>
+
+  <section class="pub-section" id="overview">
+    <h2>Project Overview</h2>
+    <p class="section-sub">
+      Traditional maintenance is either <strong>reactive</strong> (fix it after it breaks) or
+      <strong>calendar-based</strong> (service it even when nothing is wrong). Both waste money.
+      Predictive maintenance uses <strong>sensor data + machine learning</strong> to detect the
+      patterns that precede equipment failure — so maintenance happens exactly when it is needed.
+    </p>
+    <div class="grid grid-3">
+      <div class="feature-card">
+        <div class="ficon">🏭</div>
+        <h3>The Problem</h3>
+        <p>Unexpected breakdowns cause production interruptions, expensive emergency repairs,
+           damaged equipment and lost productivity. Fixed schedules over-service healthy machines
+           and under-service stressed ones.</p>
+      </div>
+      <div class="feature-card">
+        <div class="ficon">🧠</div>
+        <h3>The AI Approach</h3>
+        <p>Models learn from historical sensor readings — temperature, speed, torque, tool wear —
+           which patterns precede failures. New readings are scored in real time and translated
+           into a risk level.</p>
+      </div>
+      <div class="feature-card">
+        <div class="ficon">📈</div>
+        <h3>The Outcome</h3>
+        <p>Fewer unplanned stoppages, better maintenance planning, lower maintenance cost,
+           extended equipment life and data-driven decisions instead of guesswork.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="pub-section" style="background:rgba(12,20,36,.55); border-block:1px solid var(--border); max-width:none;" id="applications">
+    <div style="max-width:1180px;margin:0 auto;">
+      <h2>Industrial Applications</h2>
+      <p class="section-sub">Where AI-powered predictive maintenance is applied across industry
+        (examples of sector practice — this student project is not deployed by any company named here):</p>
+      <div class="app-grid">
+        <div class="app-item"><span class="n">01</span><div><strong>Manufacturing plants</strong><br><span class="muted small">Predict CNC spindle &amp; conveyor failures before they stop the line.</span></div></div>
+        <div class="app-item"><span class="n">02</span><div><strong>Industrial factories</strong><br><span class="muted small">Condition-monitor presses, robots and conveyors continuously.</span></div></div>
+        <div class="app-item"><span class="n">03</span><div><strong>Power plants</strong><br><span class="muted small">Turbine, pump and generator health from vibration &amp; temperature.</span></div></div>
+        <div class="app-item"><span class="n">04</span><div><strong>Automotive manufacturing</strong><br><span class="muted small">Welding robots and paint-line assets scheduled by actual condition.</span></div></div>
+        <div class="app-item"><span class="n">05</span><div><strong>Aviation maintenance</strong><br><span class="muted small">Engine and avionics health trending to plan shop visits.</span></div></div>
+        <div class="app-item"><span class="n">06</span><div><strong>Industrial machinery</strong><br><span class="muted small">Motors, gearboxes and compressors flagged before damage cascades.</span></div></div>
+        <div class="app-item"><span class="n">07</span><div><strong>Motor &amp; fan monitoring</strong><br><span class="muted small">Current draw and vibration reveal bearing wear and imbalance.</span></div></div>
+        <div class="app-item"><span class="n">08</span><div><strong>Smart manufacturing</strong><br><span class="muted small">Industry 4.0 lines feed sensor streams into AI decision systems.</span></div></div>
+        <div class="app-item"><span class="n">09</span><div><strong>Industrial IoT (IIoT)</strong><br><span class="muted small">Thousands of connected sensors streamed to edge &amp; cloud analytics.</span></div></div>
+        <div class="app-item"><span class="n">10</span><div><strong>Connected equipment monitoring</strong><br><span class="muted small">Fleet-wide health dashboards with alerts and reports.</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="pub-section">
+    <h2>Project Objectives</h2>
+    <p class="section-sub">What this system demonstrates end-to-end:</p>
+    <div class="grid grid-2">
+      <div class="card">
+        <h3>🎯 Core Objectives</h3>
+        <ul class="muted" style="line-height:2; padding-left:18px; margin:0;">
+          <li>Identify potential machine problems before breakdown</li>
+          <li>Reduce unexpected downtime and emergency repairs</li>
+          <li>Improve maintenance planning with risk levels</li>
+          <li>Monitor equipment condition from live sensor readings</li>
+          <li>Reduce unnecessary (calendar-based) maintenance</li>
+          <li>Improve operational efficiency with data-driven decisions</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>🛠 Engineering Objectives</h3>
+        <ul class="muted" style="line-height:2; padding-left:18px; margin:0;">
+          <li>Train genuine ML models on a public industrial dataset</li>
+          <li>Build a full sensor → prediction → alert pipeline</li>
+          <li>Run a realistic virtual IoT simulation (no hardware needed)</li>
+          <li>Expose a REST API for real-time predictions</li>
+          <li>Deliver a professional monitoring web application</li>
+          <li>Document everything honestly, including limitations</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="pub-section">
+    <h2>Sensor Monitoring &amp; AI Workflow</h2>
+    <p class="section-sub">The system consumes temperature, vibration, current and humidity
+      readings from the virtual IoT layer, plus process measurements from the public dataset
+      (rotational speed, torque, tool wear, process temperature).</p>
+    <div class="grid grid-4">
+      <div class="stat info"><div class="label">🌡 Temperature</div><div class="value" style="font-size:17px;">Overheating detection</div><div class="hint">Early warning of thermal problems</div></div>
+      <div class="stat warn"><div class="label">📳 Vibration</div><div class="value" style="font-size:17px;">Mechanical imbalance</div><div class="hint">Wear, looseness, bearing faults</div></div>
+      <div class="stat ok"><div class="label">⚡ Current</div><div class="value" style="font-size:17px;">Electrical anomalies</div><div class="hint">Load spikes &amp; winding issues</div></div>
+      <div class="stat"><div class="label">💧 Humidity</div><div class="value" style="font-size:17px;">Environment context</div><div class="hint">Operating-condition awareness</div></div>
+    </div>
+    <div class="card mt-3">
+      <h3>⚙️ How the pipeline works</h3>
+      <ol class="muted" style="line-height:1.9; padding-left:20px; margin:0;">
+        <li><strong>Data collection</strong> — public AI4I 2020 dataset + simulated IoT telemetry stream.</li>
+        <li><strong>Validation &amp; cleaning</strong> — type checks, missing values, invalid ranges, duplicates, outlier inspection.</li>
+        <li><strong>Feature engineering</strong> — temperature delta, mechanical power, wear features, one-hot product type.</li>
+        <li><strong>Model training</strong> — Logistic Regression baseline vs Random Forest, cross-validated, honestly evaluated.</li>
+        <li><strong>Failure prediction</strong> — the saved model scores every new reading in real time.</li>
+        <li><strong>Risk assessment</strong> — Normal / Warning / High risk bands from the model score.</li>
+        <li><strong>Alert generation</strong> — model-based alerts plus independent static-threshold alerts.</li>
+        <li><strong>Dashboard &amp; advice</strong> — live charts, prediction history and software-generated inspection suggestions.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pub-section" id="features">
+    <h2>Main Features</h2>
+    <p class="section-sub">Every feature below is implemented and testable in this application.</p>
+    <div class="grid grid-3">
+      <div class="feature-card"><div class="ficon">📊</div><h3>Professional Dashboard</h3><p>Genuine live statistics: equipment status, risk distribution, recent predictions, alerts and model performance.</p></div>
+      <div class="feature-card"><div class="ficon">🛰</div><h3>Virtual IoT Simulation</h3><p>Six demo machines and six scenarios: normal, overheating, vibration, current fluctuation, combined degradation, failure risk.</p></div>
+      <div class="feature-card"><div class="ficon">🎯</div><h3>Real ML Predictions</h3><p>Manual what-if predictions and automatic stream scoring — always from the trained model, never hardcoded.</p></div>
+      <div class="feature-card"><div class="ficon">🔔</div><h3>Alert Management</h3><p>Two alert layers, severity filtering, acknowledge/resolve workflow and full history.</p></div>
+      <div class="feature-card"><div class="ficon">🔌</div><h3>Flask REST API</h3><p><code>/api/predict</code>, <code>/api/sensor-data</code>, <code>/api/alerts</code>, <code>/api/simulation/*</code> and more.</p></div>
+      <div class="feature-card"><div class="ficon">📈</div><h3>Evaluation Reports</h3><p>Confusion matrix, ROC &amp; PR curves, feature importance, model comparison — generated from actual test results.</p></div>
+    </div>
+  </section>
+
+  <section class="pub-section">
+    <h2>Technology Overview</h2>
+    <p class="section-sub">Python-first, CPU-friendly, no GPU required.</p>
+    <div class="center">
+      <span class="tech-chip">Python 3</span><span class="tech-chip">Pandas</span>
+      <span class="tech-chip">NumPy</span><span class="tech-chip">Scikit-learn</span>
+      <span class="tech-chip">Matplotlib</span><span class="tech-chip">Seaborn</span>
+      <span class="tech-chip">Flask</span><span class="tech-chip">REST API</span>
+      <span class="tech-chip">SQLite</span><span class="tech-chip">Chart.js</span>
+      <span class="tech-chip">MQTT-ready messaging</span><span class="tech-chip">Playwright</span>
+    </div>
+    <p class="section-sub mt-2 small">
+      Dataset: <strong>{{ dataset.name }}</strong> — {{ dataset.source }} · {{ dataset.license }} ·
+      {{ dataset.records }} records · {{ dataset.failure_categories|length }} failure modes.
+      LSTM/deep learning was evaluated and deliberately not used because the dataset is
+      cross-sectional (one row per unit, no time sequence) — see README for the full justification.
+    </p>
+  </section>
+
+  <section class="pub-section">
+    <h2>Dashboard Preview</h2>
+    <p class="section-sub">Real figures generated by this project's own analysis pipeline:</p>
+    <div class="grid grid-2">
+      <figure class="card" style="padding:12px;">
+        <img src="{{ url_for('pages.figure', name='04_confusion_matrix.png') }}" alt="Confusion matrix of the trained model">
+        <figcaption>Confusion matrix — actual held-out test results</figcaption>
+      </figure>
+      <figure class="card" style="padding:12px;">
+        <img src="{{ url_for('pages.figure', name='05_roc_pr_curves.png') }}" alt="ROC and precision-recall curves">
+        <figcaption>ROC &amp; Precision-Recall curves on the test set</figcaption>
+      </figure>
+    </div>
+    <div class="cta-row mt-3" style="justify-content:center;">
+      <a class="btn btn-primary" href="{{ url_for('pages.dashboard') }}">Explore the live dashboard →</a>
+    </div>
+  </section>
+
+  <footer class="pub-footer">
+    <div>AI-Powered Predictive Maintenance System for IoT Devices · Student demonstration project ·
+      Public dataset {{ dataset.name }} ({{ dataset.license }})</div>
+    <div class="credit">Developed by Mohammad Tashfeen</div>
+    <div class="tiny mt-1">No physical hardware is connected. Simulated readings are clearly labelled throughout the application.</div>
+  </footer>
+</div>
+<script>
+  // auto-hide flash messages
+  setTimeout(() => document.querySelectorAll('.flashes .flash').forEach(f => {
+    f.style.transition = 'opacity .4s'; f.style.opacity = '0';
+    setTimeout(() => f.remove(), 450);
+  }), 5000);
+</script>
+</body>
+</html>
