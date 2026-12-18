@@ -23,3 +23,6 @@ python-pptx>=0.6.23          # presentation generation (scripts/build_presentati
 # --- Testing & browser automation (development) ---
 pytest>=8.0
 playwright>=1.40             # automated screenshots (scripts/capture_screenshots.py)
+
+# Production WSGI server (Render)
+gunicorn>=22,<24
