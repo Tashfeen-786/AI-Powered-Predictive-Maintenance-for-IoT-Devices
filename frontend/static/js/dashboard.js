@@ -48,7 +48,7 @@
     window.chartLine('trendChart', labels, [
       { label: 'Temperature °C', data: hist.map(h => h.temperature), borderColor: '#ff5c5c', backgroundColor: 'rgba(255,92,92,.15)', fill: true },
       { label: 'Vibration mm/s', data: hist.map(h => h.vibration), borderColor: '#ffb020', backgroundColor: 'transparent' },
-      { label: 'Current A', data: hist.map(h => h.current), borderColor: '#4da3ff', backgroundColor: 'transparent' },
+      { label: 'Current A', data: hist.map(h => h.current), borderColor: '#35b7a0', backgroundColor: 'transparent' },
     ]);
     if (note) note.textContent = `${hist.length} points · ${m.status} · ${m.scenario_name}`;
   }
