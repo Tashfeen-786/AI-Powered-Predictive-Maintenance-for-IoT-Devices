@@ -64,27 +64,65 @@ class SimulationEngine:
         self._lock = threading.RLock()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._thread_lock = threading.Lock()
+        self._thread_starts = 0
+        self._last_worker_error: str | None = None
+        self._last_tick_at: str | None = None
 
     # ------------------------------------------------------------- lifecycle
 
-    def start_thread(self) -> None:
-        if self._thread and self._thread.is_alive():
-            return
+    def start_thread(self) -> bool:
+        """Start one worker; safe when called repeatedly or concurrently."""
+        with self._thread_lock:
+            if self._thread is not None and self._thread.is_alive():
+                return False
 
-        self._stop.clear()
-        self._thread = threading.Thread(
-            target=self._loop,
-            name="sim-engine",
-            daemon=True,
-        )
-        self._thread.start()
-        logger.info("Virtual IoT simulator thread started")
+            self._stop.clear()
+            thread = threading.Thread(
+                target=self._loop,
+                name="sim-engine",
+                daemon=True,
+            )
+            self._thread = thread
+            thread.start()
+            self._thread_starts += 1
+            logger.info(
+                "Virtual IoT simulator worker started (starts=%s, ident=%s)",
+                self._thread_starts,
+                thread.ident,
+            )
+            return True
 
     def shutdown(self) -> None:
         self._stop.set()
+        thread = self._thread
+        if thread is not None and thread.is_alive():
+            thread.join(timeout=5)
+            if thread.is_alive():
+                logger.warning("Simulator worker did not stop within 5 seconds")
+            else:
+                logger.info("Virtual IoT simulator worker stopped")
 
-        if self._thread:
-            self._thread.join(timeout=3)
+    def _worker_alive(self) -> bool:
+        thread = self._thread
+        return bool(thread is not None and thread.is_alive())
+
+    def _record_worker_error(self, message: str) -> None:
+        self._last_worker_error = message
+
+    def _ensure_worker(self) -> None:
+        """Restart a dead worker whenever at least one machine is running."""
+        with self._lock:
+            should_run = any(
+                machine.status == "running"
+                for machine in self.machines.values()
+            )
+        if should_run and not self._worker_alive():
+            logger.warning(
+                "Machine is marked running but simulator worker is not alive; "
+                "restarting worker"
+            )
+            self.start_thread()
 
     # ----------------------------------------------------------- main loop
 
@@ -134,7 +172,11 @@ class SimulationEngine:
                                             "prediction": result.get("prediction"),
                                         })
 
-                            except Exception:
+                            except Exception as exc:
+                                self._record_worker_error(
+                                    f"prediction callback for {eid}: "
+                                    f"{type(exc).__name__}: {exc}"
+                                )
                                 logger.exception(
                                     "Prediction callback failed for %s", eid
                                 )
@@ -143,18 +185,34 @@ class SimulationEngine:
                                 )
 
                             self.history[eid].append(summary)
+                            self._last_tick_at = datetime.now(
+                                timezone.utc
+                            ).isoformat()
 
-                        except Exception:
+                        except Exception as exc:
+                            self._record_worker_error(
+                                f"{eid}: {type(exc).__name__}: {exc}"
+                            )
                             logger.exception(
                                 "Sensor generation failed for %s; "
                                 "continuing simulation",
                                 eid,
                             )
 
-            except Exception:
+            except Exception as exc:
+                self._record_worker_error(
+                    f"{type(exc).__name__}: {exc}"
+                )
                 logger.exception("Unexpected simulation loop error")
 
-            sleep_for = self.interval_s / max(self.speed, 0.1)
+            try:
+                sleep_for = self.interval_s / max(self.speed, 0.1)
+            except (TypeError, ValueError, ZeroDivisionError) as exc:
+                self._record_worker_error(
+                    f"Invalid timing configuration: {type(exc).__name__}: {exc}"
+                )
+                logger.exception("Invalid simulation timing configuration")
+                sleep_for = 1.0
 
             self._stop.wait(
                 sleep_for if did_work else min(sleep_for, 0.5)
@@ -212,7 +270,11 @@ class SimulationEngine:
             else:
                 raise ValueError(f"Unknown action '{action}'")
 
-            return machine.state()
+            state = machine.state()
+
+        if action in ("start", "resume"):
+            self.start_thread()
+        return state
 
     def set_speed(self, speed: float) -> None:
         self.speed = float(min(max(speed, 0.25), 8.0))
@@ -223,6 +285,11 @@ class SimulationEngine:
     # --------------------------------------------------------------- status
 
     def status_snapshot(self, history_points: int = 120) -> dict[str, Any]:
+        try:
+            points = max(0, min(int(history_points), 300))
+        except (TypeError, ValueError):
+            points = 120
+        self._ensure_worker()
         with self._lock:
             machines = []
 
@@ -236,13 +303,13 @@ class SimulationEngine:
             for eid, machine in self.machines.items():
                 state = machine.state()
 
-                state["history"] = list(
-                    self.history[eid]
-                )[-history_points:]
+                state["history"] = (
+                    list(self.history[eid])[-points:] if points else []
+                )
 
-                state["prediction_history"] = list(
-                    self.prediction_history[eid]
-                )[-history_points:]
+                state["prediction_history"] = (
+                    list(self.prediction_history[eid])[-points:] if points else []
+                )
 
                 machines.append(state)
 
@@ -254,9 +321,11 @@ class SimulationEngine:
                 ),
                 "interval_s": self.interval_s,
                 "speed": self.speed,
-                "thread_alive": bool(
-                    self._thread and self._thread.is_alive()
-                ),
+                "thread_alive": self._worker_alive(),
+                "thread_starts": self._thread_starts,
+                "thread_ident": self._thread.ident if self._thread else None,
+                "last_tick_at": self._last_tick_at,
+                "last_worker_error": self._last_worker_error,
                 "machines": machines,
                 "scenarios": [
                     {
