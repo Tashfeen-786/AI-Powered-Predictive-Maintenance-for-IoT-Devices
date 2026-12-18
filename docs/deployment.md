@@ -2,99 +2,77 @@
 
 **Author:** Mohammad Tashfeen
 
-## 1. Local development (default, what this project uses)
+## 1. Local development
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+python -m venv .venv
+# Windows: .venv\Scripts\activate
+# macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
-python scripts/download_dataset.py                    # if data/raw is missing
-python scripts/prepare_data.py
-python -m src.training.train                          # writes models/ + outputs/
-python scripts/init_db.py                             # creates data/app_database.db
-python -m backend.app                                 # http://localhost:5000
+python -m backend.app
 ```
 
-Windows users can run `START_APPLICATION.bat`, which performs all of the above
-automatically (venv → dependencies → dataset → training → DB → browser → server).
-`STOP_APPLICATION.bat` stops the server.
+Open `http://localhost:5000`. The app initializes its database and loads the
+saved model during startup. Dataset preparation and model training are separate
+tasks; serving does not retrain the model.
 
-## 2. Environment variables (`.env`)
+## 2. Render deployment
 
-| Variable | Default | Purpose |
-|---|---|---|
-| `FLASK_SECRET_KEY` | random dev key in `data/.secret_key` | session signing — **set this in production** |
-| `APP_ENV` | `development` | `production` enables strict error handling |
-| `PORT` | `5000` | HTTP port |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` | unset | enables real verification emails (else dev fallback) |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset | enables Google sign-in |
-| `MQTT_BROKER_HOST` / `MQTT_BROKER_PORT` | unset | real MQTT transport (else local fallback) |
-| `MACHINE_INTERVAL_SEC` | `1.0` | simulation tick length |
+This repository is configured for a Render Web Service.
 
-No secret is committed; `.env` is git-ignored and `.env.example` documents every key.
+- **Root directory:** leave blank (repository root).
+- **Runtime:** Python `3.13.18` (from `.python-version`).
+- **Build command:** `pip install -r requirements.txt`
+- **Start command:**
 
-## 3. Production configuration (gunicorn + nginx)
+  ```bash
+  gunicorn --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT 'backend.app:create_app()'
+  ```
 
-```bash
-pip install gunicorn
-gunicorn -w 2 -b 0.0.0.0:8000 "backend.app:create_app()"
-```
+- **Health check path:** `/api/health`
 
-Nginx reverse proxy (terminates TLS):
+Set these environment variables in Render:
 
-```nginx
-server {
-    listen 443 ssl;
-    server_name maintenance.example.com;
-    ssl_certificate     /etc/letsencrypt/live/maintenance.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/maintenance.example.com/privkey.pem;
-
-    client_max_body_size 64k;                 # matches the app's request cap
-    location /static/ { alias /srv/predictive/static/; expires 7d; }
-    location / { proxy_pass http://127.0.0.1:8000;
-                 proxy_set_header Host $host;
-                 proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-                 proxy_set_header X-Forwarded-Proto $scheme; }
-}
-```
-
-Checklist: set `FLASK_SECRET_KEY`, `APP_ENV=production`, HTTPS via proxy,
-`gunicorn` instead of the Werkzeug dev server, daily SQLite backups, log rotation.
-
-## 4. Database
-
-- SQLite file: `data/app_database.db` (users, equipment, sensor_readings,
-  predictions, alerts, simulation_runs). Zero external services.
-- Backup: copy the file while the app is stopped, or use `sqlite3 ... ".backup"`.
-- Reset runtime demo data only: `python scripts/reset_demo.py`
-  (never touches `data/raw/`, `data/processed/`, or `models/`).
-
-## 5. Training vs serving
-
-| Concern | Command |
+| Key | Value |
 |---|---|
-| Download data | `python scripts/download_dataset.py` |
-| Prepare/clean/features | `python scripts/prepare_data.py` |
-| Train + evaluate + figures | `python -m src.training.train` |
-| Retrain is idempotent | re-running overwrites artifacts with seed-42 results |
+| `SECRET_KEY` | A long, random secret value |
+| `SESSION_COOKIE_SECURE` | `1` |
+| `SIM_INTERVAL_S` | `1.0` (optional) |
 
-Serving never triggers training; the API fails honestly with `no_model` if
-`models/failure_prediction_pipeline.joblib` is missing.
+Keep Gunicorn at **one worker**. The simulator and local fallback message bus
+are in-process components; multiple Gunicorn workers would each create an
+independent simulator and independent in-memory bus.
 
-## 6. Verification after deploy
+## 3. Runtime storage
+
+The demo uses SQLite at `data/app_database.db`. On a free Render instance,
+local filesystem data is not durable across restarts or redeploys. Treat the
+database as demo/runtime data, not permanent storage. A persistent disk or an
+external database is needed if user accounts, readings, and alerts must survive
+restarts.
+
+The generated `data/.secret_key` is only a development fallback. Set
+`SECRET_KEY` in Render so session signing does not depend on an ephemeral file.
+
+## 4. Simulation verification
+
+After deployment:
+
+1. Open `/api/health` and confirm the response reports `status: ok` and a
+   loaded model.
+2. Open `/api/simulation/status?points=5` and confirm the API returns six
+   equipment units.
+3. Start one equipment unit from the dashboard using the `normal` scenario.
+4. Poll `/api/simulation/status?points=5` again. Confirm `thread_alive` is true,
+   the running unit's `tick` increases, and its `history` receives readings.
+5. Check that the dashboard charts and recent readings update.
+
+The simulation creates **synthetic readings**. It is a software demonstration,
+not a connection to physical IoT equipment.
+
+## 5. Local tests
 
 ```bash
-curl -s http://localhost:5000/api/health          # status ok, model loaded
-pytest tests/ -q                                   # 78 tests
-python scripts/capture_screenshots.py             # 27/27 against the live URL
+python -m pytest -q tests/test_simulation.py
+python -m pytest -q
 ```
-
-## 7. Optional MQTT broker
-
-```bash
-sudo apt install mosquitto          # not available/used in this demo environment
-pip install paho-mqtt
-echo "MQTT_BROKER_HOST=localhost" >> .env
-```
-
-`/api/health` then reports `"real_mqtt": true`. Without a broker the app keeps
-running on the documented local fallback — it never claims a live connection.
