@@ -319,9 +319,18 @@ def export_csv(kind: str):
 # ------------------------------------------------------------- simulation
 @api_bp.get("/simulation/status")
 def sim_status():
-    return jsonify(get_simulation_engine().status_snapshot(
-        history_points=min(int(request.args.get("points", 120)), 300)))
+    try:
+        points = int(request.args.get("points", 120))
+    except (TypeError, ValueError):
+        points = 120
 
+    points = max(0, min(points, 300))
+
+    return jsonify(
+        get_simulation_engine().status_snapshot(
+            history_points=points
+        )
+    )
 
 @api_bp.post("/simulation/<action>")
 def sim_control(action: str):
