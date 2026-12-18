@@ -144,3 +144,59 @@ def test_on_tick_callback_fires():
     eid, payload = calls[0]
     assert eid == "MOTOR-001"
     assert "temperature" in payload
+
+
+
+def test_engine_worker_generates_ticks_and_recovers_after_shutdown():
+    eng = SimulationEngine(interval_s=0.02)
+    eng.control("MOTOR-001", "start", scenario="normal")
+
+    deadline = time.monotonic() + 2.0
+    snapshot = eng.status_snapshot(history_points=10)
+    while not snapshot["last_tick_at"] and time.monotonic() < deadline:
+        time.sleep(0.03)
+        snapshot = eng.status_snapshot(history_points=10)
+
+    assert snapshot["thread_alive"] is True
+    assert snapshot["thread_starts"] >= 1
+    assert snapshot["last_tick_at"] is not None
+    motor = next(m for m in snapshot["machines"] if m["equipment_id"] == "MOTOR-001")
+    assert len(motor["history"]) >= 1
+
+    # A status poll must restart the worker if a machine is still running.
+    eng.shutdown()
+    assert eng._worker_alive() is False
+    restarted = eng.status_snapshot(history_points=10)
+    assert restarted["thread_alive"] is True
+    assert restarted["thread_starts"] >= 2
+    eng.shutdown()
+
+
+def test_engine_worker_survives_one_machine_step_failure():
+    eng = SimulationEngine(interval_s=0.02)
+    machine = eng.machines["MOTOR-001"]
+    original_step = machine.step
+    attempts = {"count": 0}
+
+    def fail_once():
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            raise RuntimeError("intentional one-time sensor failure")
+        return original_step()
+
+    machine.step = fail_once
+    eng.control("MOTOR-001", "start", scenario="normal")
+
+    deadline = time.monotonic() + 2.0
+    snapshot = eng.status_snapshot(history_points=10)
+    while not snapshot["last_tick_at"] and time.monotonic() < deadline:
+        time.sleep(0.03)
+        snapshot = eng.status_snapshot(history_points=10)
+
+    try:
+        assert snapshot["thread_alive"] is True
+        assert attempts["count"] >= 2
+        assert snapshot["last_tick_at"] is not None
+        assert "intentional one-time sensor failure" in snapshot["last_worker_error"]
+    finally:
+        eng.shutdown()
